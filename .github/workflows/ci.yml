@@ -36,7 +36,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          # Android lint calls List.removeLast, which JDK 17 does not have.
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -74,6 +75,22 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build
       - run: flutter build windows --release
+      - name: Start the app and take a screenshot
+        shell: pwsh
+        run: |
+          $app = Start-Process build\windows\x64\runner\Release\docnalar.exe -PassThru
+          Start-Sleep 20
+          if ($app.HasExited) { Write-Error "App exited with $($app.ExitCode)"; exit 1 }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+          $bmp.Save("$pwd\windows.png")
+          Stop-Process $app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-windows
+          path: windows.png
       - run: choco install innosetup --no-progress -y
       - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\docnalar.iss'
       - uses: actions/upload-artifact@v4
@@ -81,3 +98,28 @@ jobs:
           name: DocNalar-Setup-x64
           path: dist/DocNalar-Setup-x64.exe
           if-no-files-found: error
+
+  android-smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DocNalar-Android
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: bash tool/android_smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-android
+          path: smoke/
