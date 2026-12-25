@@ -135,9 +135,9 @@ class EditorController extends Notifier<EditorState> {
     return ref.read(fileGatewayProvider).saveAs(exportName, pdf);
   }
 
-  Future<void> share() async {
+  Future<void> share(ui.Rect origin) async {
     final pdf = await _export();
-    await ref.read(fileGatewayProvider).share(exportName, pdf);
+    await ref.read(fileGatewayProvider).share(exportName, pdf, origin: origin);
   }
 
   Future<void> saveToVault() async {

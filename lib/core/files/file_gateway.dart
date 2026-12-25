@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -65,7 +66,8 @@ class FileGateway {
 
   Directory get _shareFolder => Directory(p.join(_temp.path, 'docnalar_share'));
 
-  Future<void> share(String name, Uint8List pdf) async {
+  /// [origin] anchors the share popover, which iPads require.
+  Future<void> share(String name, Uint8List pdf, {required Rect origin}) async {
     // Receiving apps may still read the file after the sheet closes, so it is
     // removed before the next share and at the next start instead.
     await clearShared();
@@ -74,6 +76,7 @@ class FileGateway {
     await file.writeAsBytes(pdf, flush: true);
     await SharePlus.instance.share(ShareParams(
       files: [XFile(file.path, mimeType: 'application/pdf')],
+      sharePositionOrigin: origin,
     ));
   }
 

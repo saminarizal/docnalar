@@ -16,6 +16,10 @@ void showMessage(BuildContext context, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
+/// A point in the middle of the screen, for the iPad share popover.
+Rect shareOrigin(BuildContext context) => Rect.fromCenter(
+    center: MediaQuery.sizeOf(context).center(Offset.zero), width: 1, height: 1);
+
 class EditorPage extends ConsumerStatefulWidget {
   const EditorPage({super.key});
 
@@ -116,7 +120,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
           tooltip: 'Bagikan',
           icon: const Icon(Icons.ios_share),
           onPressed: () => _finish((c) async {
-            await c.share();
+            await c.share(shareOrigin(context));
             return null;
           }),
         ),

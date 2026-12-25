@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_call:
   push:
     paths-ignore: ["website/**", ".github/workflows/deploy-website.yml"]
   pull_request:
@@ -44,11 +45,22 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter create --org id.docnalar --project-name docnalar --platforms=android,windows .
+      - run: flutter create --org id.docnalar --project-name docnalar --platforms=android,windows,ios .
       - run: python3 tool/configure_platforms.py
       - run: flutter pub get
       - run: dart run build_runner build
-      - run: flutter build apk --release
+      - name: Build the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/release.p12"
+            printf %s "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE"
+          else
+            echo "::warning::No release key; this APK is signed with a debug key."
+          fi
+          flutter build apk --release
       - name: Refuse a build that can use the network
         run: |
           aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
@@ -72,7 +84,7 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - run: flutter create --org id.docnalar --project-name docnalar --platforms=android,windows .
+      - run: flutter create --org id.docnalar --project-name docnalar --platforms=android,windows,ios .
       - run: python tool/configure_platforms.py
       - run: flutter pub get
       - run: dart run build_runner build
@@ -125,3 +137,36 @@ jobs:
         with:
           name: screenshot-android
           path: smoke/
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter create --org id.docnalar --project-name docnalar --platforms=android,windows,ios .
+      - run: python3 tool/configure_platforms.py
+      - run: flutter pub get
+      - run: dart run build_runner build
+      - name: Run the app in the iPhone simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b
+          flutter test integration_test -d "$id"
+      - run: flutter build ios --release --no-codesign
+      - name: Package the unsigned IPA
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          plutil -p Payload/Runner.app/Info.plist | grep -E 'CFBundleDisplayName|MinimumOSVersion|CFBundleShortVersion|UsageDescription'
+          lipo -archs Payload/Runner.app/Runner
+          zip -qry DocNalar-iOS-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DocNalar-iOS-unsigned
+          path: DocNalar-iOS-unsigned.ipa
+          if-no-files-found: error

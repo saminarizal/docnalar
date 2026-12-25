@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../editor/presentation/editor_page.dart' show showMessage;
+import '../../editor/presentation/editor_page.dart' show shareOrigin, showMessage;
 import '../../watermark/domain/watermark_content.dart' show formatDateId;
 import '../domain/vault_repository.dart';
 
@@ -89,7 +89,9 @@ class _VaultTile extends ConsumerWidget {
         onSelected: (choice) => _run(context, () async {
           switch (choice) {
             case 'share':
-              await files.share(doc.title, await repo.read(doc.id));
+              final origin = shareOrigin(context);
+              await files.share(doc.title, await repo.read(doc.id),
+                  origin: origin);
               return null;
             case 'save':
               return await files.saveAs(doc.title, await repo.read(doc.id))
