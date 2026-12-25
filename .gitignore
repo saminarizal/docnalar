@@ -1,0 +1,14 @@
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.gradle/
+local.properties
+key.properties
+*.jks
+*.keystore
+*.pfx
+*.p12
+**/Flutter/ephemeral/
+windows/flutter/ephemeral/
