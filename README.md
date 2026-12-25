@@ -47,5 +47,5 @@ Windows membutuhkan Visual Studio Build Tools dengan komponen C++ ATL.
 ## Rilis
 
 1. Sekali saja: jalankan `tool/make_android_key.sh` di komputer Anda dan simpan hasilnya sebagai secret GitHub.
-2. Jalankan workflow `release`. Hasilnya draft rilis beserta `SHA256SUMS.txt`.
+2. Tunggu CI di `main` hijau, lalu jalankan workflow `release` dengan ID run CI itu. Hasilnya draft rilis beserta `SHA256SUMS.txt`.
 3. Periksa draft itu, lalu terbitkan di GitHub. Situs menambahkan tautan unduhan secara otomatis.

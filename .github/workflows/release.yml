@@ -1,40 +1,59 @@
 name: release
 
-# Builds and tests every package, then prepares a DRAFT release. The project owner publishes it on GitHub,
-# which also makes deploy-website add the download links.
+# Turns the packages of a finished, successful CI run into a DRAFT release. The project owner publishes it on
+# GitHub, which also makes deploy-website add the download links.
 on:
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: ID of the successful CI run on main whose packages are released
+        required: true
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    uses: ./.github/workflows/ci.yml
-    secrets: inherit
-
   draft:
-    needs: build
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
     steps:
+      - name: Check the run
+        id: run
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          jq -e '.path == ".github/workflows/ci.yml" and .conclusion == "success" and .head_branch == "main" and .event != "pull_request"' run.json
+          echo "sha=$(jq -r .head_sha run.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.run.outputs.sha }}
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          path: main
       - uses: actions/download-artifact@v4
         with:
           pattern: DocNalar-*
           path: dist
           merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
       - name: Create the draft
         env:
-          GH_TOKEN: ${{ github.token }}
-          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          SHA: ${{ steps.run.outputs.sha }}
         run: |
-          if [ "$HAS_KEY" != true ]; then
-            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set. The APK is left out, because users could not update a debug-signed app."
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs dist/DocNalar-Android.apk | tee cert.txt
+          if grep -q 'CN=Android Debug' cert.txt; then
+            echo "::warning::The APK is debug-signed and is left out, because users could not update it."
             rm dist/DocNalar-Android.apk
           fi
-          version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
+          unzip -l dist/DocNalar-iOS-unsigned.ipa | grep -q 'Payload/Runner.app/Info.plist'
+          version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' source/pubspec.yaml)
           (cd dist && sha256sum DocNalar-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release create "v$version" dist/* --draft --prerelease --target "$GITHUB_SHA" \
-            --title "DocNalar $version" --notes-file docs/release-notes.md
+          gh release create "v$version" dist/* -R "$GITHUB_REPOSITORY" --draft --prerelease --target "$SHA" \
+            --title "DocNalar $version" --notes-file main/docs/release-notes.md
