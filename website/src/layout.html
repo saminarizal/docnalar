@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} | DocNalar</title>
+<meta name="description" content="{{description}}">
+<link rel="alternate" hreflang="id" href="{{base}}{{page}}.html">
+<link rel="alternate" hreflang="en" href="{{base}}en/{{page}}.html">
+<link rel="icon" type="image/svg+xml" href="{{base}}assets/mark.svg">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{{base}}assets/fonts/archivo.woff2">
+<link rel="stylesheet" href="{{base}}assets/site.css">
+<script>try{const t=localStorage.getItem('dn-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">{{t:skip}}</a>
+<div class="update-bar"><div class="wrap"><p>{{bar}} <a href="release-notes.html">{{t:notes}}</a></p></div></div>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="{{t:home}}"><img src="{{base}}assets/mark.svg" alt="" width="34" height="34"><span>DocNalar</span></a>
+    <nav id="nav" aria-label="{{t:navlabel}}">{{nav}}</nav>
+    <div class="tools">
+      <a class="btn cta" href="downloads.html">{{t:cta}}</a>
+      <a class="icon-btn" href="{{alt_href}}" hreflang="{{alt_lang}}" lang="{{alt_lang}}" aria-label="{{t:langlabel}}">{{t:langshort}}</a>
+      <button type="button" class="icon-btn" id="theme" aria-label="{{t:theme}}" title="{{t:theme}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button type="button" class="icon-btn menu-btn" aria-expanded="false" aria-controls="nav" aria-label="{{t:menu}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+{{content}}
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div><p class="foot-name">DocNalar</p><p>Protect Your Identity. Control Your Documents.</p></div>
+    <div>
+      <p><a href="{{repo}}">{{t:source}}</a></p>
+      <p><a href="{{repo}}/issues">{{t:issues}}</a></p>
+      <p><a href="privacy.html">{{t:privacy}}</a></p>
+    </div>
+    <div><p>{{t:maker}}</p><p>{{fonts}}</p></div>
+  </div>
+</footer>
+<script src="{{base}}assets/site.js"></script>
+</body>
+</html>

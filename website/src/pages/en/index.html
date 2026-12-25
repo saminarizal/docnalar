@@ -1,0 +1,25 @@
+<!--{"title": "Watermark and redact documents on your device", "description": "Mark copies of ID cards and other documents with their purpose and recipient, and redact what the recipient does not need. On your device, without an account."}-->
+<section><div class="wrap hero-grid"><div>
+<h1>One copy for one purpose</h1>
+<p class="lead">Before you send a photo of your ID or another document, state who the copy is for and why it exists. DocNalar prints that across the document and covers the details the recipient does not need.</p>
+{{hero_download}}
+</div>
+<div class="demo no-js" id="demo">
+{{demo}}
+<div class="controls">
+<label>Purpose<select id="d-purpose"><option value="LAMARAN PEKERJAAN">Job application</option><option value="PEMBUKAAN REKENING">Opening a bank account</option><option value="PENGAJUAN KREDIT">Loan application</option><option value="KEPERLUAN SEWA">Rental</option><option value="REGISTRASI KARTU SIM">SIM registration</option></select></label>
+<label>Recipient<input id="d-to" type="text" maxlength="40" value="PT Contoh Indonesia" autocomplete="off"></label>
+<label>Valid until<input id="d-until" type="date"></label>
+<label>Strength<input id="d-ink" type="range" min="12" max="60" value="34"></label>
+<label class="check"><input id="d-redact" type="checkbox" checked>Redact the member number</label>
+</div>
+<p class="small">This example uses a made-up document and runs in your browser. What you type is not sent or stored. Watermark text is in Indonesian, as in the app.</p>
+</div>
+</div></section>
+<section class="band alt"><div class="wrap"><h2>What gets sent, and what does not</h2>
+<p>DocNalar’s result is a new image of every page. The black box is not a layer that someone can lift off.</p>
+<div class="scroll"><table><thead><tr><th>Part of the document</th><th>Original</th><th>DocNalar’s result</th></tr></thead><tbody>
+<tr><th scope="row">Redacted details</th><td>Readable</td><td><span class="gone">Replaced by black pixels</span></td></tr><tr><th scope="row">PDF text layer</th><td>Can be copied and searched</td><td><span class="gone">Not present</span></td></tr><tr><th scope="row">Purpose and recipient</th><td>Not stated</td><td>Printed on every page</td></tr><tr><th scope="row">Everything else</th><td>Readable</td><td>Readable, but the text cannot be selected</td></tr>
+</tbody></table></div></div></section>
+<section class="band"><div class="wrap split"><h2>From file to a copy you can send</h2><div><ol class="steps"><li><div><h3>Choose a document</h3><p>A PDF, a picture from the gallery, or a new photo from the phone camera.</p></div></li><li><div><h3>State the purpose</h3><p>Purpose, recipient, creation date and validity. The watermark text is composed for you.</p></div></li><li><div><h3>Adjust and redact</h3><p>Drag, pinch or rotate the watermark. Draw a box over anything you want covered.</p></div></li><li><div><h3>Save or share</h3><p>Through the device share menu, to a folder you choose, or to the encrypted vault.</p></div></li></ol><p><a href="how-it-works.html">How it works in detail</a></p></div></div></section>
+<section class="band alt"><div class="wrap split"><h2>Limits to know about</h2><div><p>A watermark makes a copy harder to reuse and shows where a leak came from. It cannot prevent every misuse, and it does not replace care in choosing who receives your documents.</p><p>Some organisations reject redacted or marked copies. Check their rules first.</p></div></div></section>

@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
+    paths-ignore: ["website/**", ".github/workflows/deploy-website.yml"]
   pull_request:
+    paths-ignore: ["website/**"]
 
 permissions:
   contents: read

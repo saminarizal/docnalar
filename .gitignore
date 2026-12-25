@@ -12,3 +12,5 @@ key.properties
 *.p12
 **/Flutter/ephemeral/
 windows/flutter/ephemeral/
+website/dist/
+website/data/release.json

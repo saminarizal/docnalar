@@ -1,0 +1,47 @@
+name: deploy-website
+
+# Builds the site and deploys it to the Cloudflare Pages project "docnalar", as CiteNalar and CyberNalar do.
+# Without the CLOUDFLARE_API_TOKEN secret the site is only built.
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", "pubspec.yaml", ".github/workflows/deploy-website.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the published release, if there is one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p website/data
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq 'map(select(.draft | not)) | first // empty' > website/data/release.json
+          [ -s website/data/release.json ] || rm website/data/release.json
+      - run: python3 website/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website-dist
+          path: website/dist
+          retention-days: 14
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a084976477f806daa81b39d4128b633a # not a secret
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN is not set; deployment skipped."
+            exit 0
+          fi
+          npx -y wrangler@4 pages deploy website/dist --project-name docnalar --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true

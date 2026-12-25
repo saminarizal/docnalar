@@ -1,0 +1,11 @@
+<svg viewBox="0 0 600 400" role="img" aria-label="Contoh dokumen dengan watermark / Sample document with watermark" font-family="Public Sans, sans-serif">
+<defs><clipPath id="page"><path d="M0 0h600v400H0z"/></clipPath></defs>
+<path fill="#fff" d="M0 0h600v400H0z"/>
+<g fill="#141B2E"><text x="36" y="54" font-family="Archivo, sans-serif" font-size="25" font-weight="700">Kartu Anggota Contoh</text><text x="36" y="78" font-size="14" fill="#4B556E">Perpustakaan Rekaan, bukan dokumen asli</text></g>
+<path d="M36 98h528" stroke="#CED5E4" stroke-width="2"/>
+<g fill="#DCE3F2"><path d="M424 124h140v176H424z"/></g><g fill="#93A2C4"><circle cx="494" cy="192" r="32"/><path d="M438 300c0-42 25-64 56-64s56 22 56 64z"/></g>
+<g font-size="13" fill="#4B556E"><text x="36" y="134">Nomor anggota</text><text x="36" y="192">Nama</text><text x="36" y="250">Tanggal lahir</text><text x="36" y="308">Alamat</text></g>
+<g font-size="20" font-weight="600" fill="#141B2E"><text x="36" y="159">0000 1111 2222 3333</text><text x="36" y="217">Nama Contoh</text><text x="36" y="275">1 Januari 2000</text><text x="36" y="333">Jalan Rekaan No. 1, Kota Contoh</text></g>
+<path id="d-hide" d="M32 138h226v28H32z" fill="#000"/>
+<g clip-path="url(#page)"><g id="d-mark" transform="translate(300 200) rotate(-24)" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="700" fill="#1F3A8A" fill-opacity=".34"><text font-size="16"><tspan x="0" y="-26">KHUSUS UNTUK LAMARAN PEKERJAAN</tspan><tspan x="0" y="-4">PT CONTOH INDONESIA</tspan><tspan x="0" y="18">DILARANG DIGUNAKAN UNTUK TUJUAN LAIN</tspan></text></g></g>
+</svg>
