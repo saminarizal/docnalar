@@ -5,7 +5,7 @@
 Aplikasi untuk memberi watermark sesuai tujuan dan menyensor dokumen pribadi
 langsung di perangkat. Tanpa akun dan tanpa unggahan.
 
-> Status: 0.1.0, tahap awal. Target pertama Android dan Windows x64.
+> Status: 0.1.0, tahap awal. Android, Windows x64, dan iOS 15+ (belum ditandatangani).
 
 ## Yang ada di versi ini
 
@@ -20,12 +20,12 @@ langsung di perangkat. Tanpa akun dan tanpa unggahan.
 
 Pemindai dengan deteksi tepi, OCR luring, PIN dan biometrik, perlindungan
 tangkapan layar, cadangan terenkripsi, menu dan pintasan desktop, seret-lepas,
-macOS, iOS, Windows ARM64, MSI, AAB, serta materi toko aplikasi.
+macOS, Windows ARM64, MSI, AAB, serta materi toko aplikasi.
 
 ## Menjalankan
 
 ```
-flutter create --org id.docnalar --project-name docnalar --platforms=android,windows .
+flutter create --org id.docnalar --project-name docnalar --platforms=android,windows,ios .
 python tool/configure_platforms.py
 flutter pub get
 dart run build_runner build
@@ -43,3 +43,9 @@ Windows membutuhkan Visual Studio Build Tools dengan komponen C++ ATL.
   brankas ikut hilang. Jangan simpan dokumen penting di brankas versi uji.
 - Installer Windows belum ditandatangani, jadi SmartScreen dapat menampilkan
   peringatan.
+
+## Rilis
+
+1. Sekali saja: jalankan `tool/make_android_key.sh` di komputer Anda dan simpan hasilnya sebagai secret GitHub.
+2. Jalankan workflow `release`. Hasilnya draft rilis beserta `SHA256SUMS.txt`.
+3. Periksa draft itu, lalu terbitkan di GitHub. Situs menambahkan tautan unduhan secara otomatis.

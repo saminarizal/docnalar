@@ -16,7 +16,9 @@ SRC, OUT = SITE / "src", SITE / "dist"
 REPO = "https://github.com/saminarizal/docnalar"
 VERSION = re.search(r"^version: ([\d.]+)", (SITE.parent / "pubspec.yaml").read_text(encoding="utf-8"), re.M)[1]
 PAGES = ["index", "features", "how-it-works", "docs", "privacy", "release-notes", "about", "downloads"]
-FILES = {"DocNalar-Android.apk": "Android (APK)", "DocNalar-Setup-x64.exe": "Windows x64"}
+FILES = {"DocNalar-Android.apk": "Android (APK)", "DocNalar-Setup-x64.exe": "Windows x64",
+         "DocNalar-iOS-unsigned.ipa": "iPhone, iPad (IPA)"}
+SIDELOAD = "DocNalar-iOS-unsigned.ipa"  # needs a computer, so it gets no button of its own
 LANGS = {
     "id": {
         "nav": ["Beranda", "Fitur", "Cara kerja", "Panduan", "Privasi", "Catatan rilis", "Tentang", "Unduhan"],
@@ -30,6 +32,7 @@ LANGS = {
                 "Tautan unduhan muncul di sini setelah rilis pertama terbit.",
         "get": "Unduh untuk {p}", "see": "Lihat status unduhan",
         "unsigned": "Installer Windows belum ditandatangani, jadi SmartScreen dapat menampilkan peringatan.",
+        "ios": "Untuk iPhone dan iPad",
         "cols": ["Platform", "Berkas", "Ukuran", "SHA-256"],
     },
     "en": {
@@ -44,6 +47,7 @@ LANGS = {
                 "Download links appear here once the first release is published.",
         "get": "Download for {p}", "see": "See download status",
         "unsigned": "The Windows installer is not code-signed, so SmartScreen may show a warning.",
+        "ios": "For iPhone and iPad",
         "cols": ["Platform", "File", "Size", "SHA-256"],
     },
 }
@@ -70,8 +74,8 @@ def hero(rel, t):
         return (f'<div class="actions"><a class="btn" href="downloads.html">{t["see"]}</a></div>'
                 f'<p class="small">{t["wait"].format(v=VERSION)}</p>')
     links = "".join(f'<a class="btn" href="{esc(f["browser_download_url"])}">'
-                    f'{t["get"].format(p=FILES[f["name"]])}<small>{mb(f["size"])}</small></a>' for f in rel["files"])
-    return f'<div class="actions">{links}</div><p class="small">{t["unsigned"]}</p>'
+                    f'{t["get"].format(p=FILES[f["name"]])}<small>{mb(f["size"])}</small></a>' for f in rel["files"] if f["name"] != SIDELOAD)
+    return f'<div class="actions">{links}</div><p class="small">{t["unsigned"]} <a href="downloads.html#ios">{t["ios"]}</a></p>'
 
 
 def table(rel, t):
