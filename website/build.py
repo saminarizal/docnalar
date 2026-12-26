@@ -33,6 +33,7 @@ LANGS = {
         "get": "Unduh untuk {p}", "see": "Lihat status unduhan",
         "unsigned": "Installer Windows belum ditandatangani, jadi SmartScreen dapat menampilkan peringatan.",
         "ios": "Untuk iPhone dan iPad",
+        "no_apk": "APK Android belum tersedia di rilis ini. Paketnya sedang disiapkan untuk rilis berikutnya.",
         "cols": ["Platform", "Berkas", "Ukuran", "SHA-256"],
     },
     "en": {
@@ -48,6 +49,7 @@ LANGS = {
         "get": "Download for {p}", "see": "See download status",
         "unsigned": "The Windows installer is not code-signed, so SmartScreen may show a warning.",
         "ios": "For iPhone and iPad",
+        "no_apk": "This release has no Android APK. It is being prepared for the next release.",
         "cols": ["Platform", "File", "Size", "SHA-256"],
     },
 }
@@ -62,6 +64,7 @@ def load_release():
     files = [a for a in r.get("assets", []) if a["name"] in FILES and str(a.get("digest", "")).startswith("sha256:")]
     if r.get("draft") or not files:
         return None
+    files.sort(key=lambda a: list(FILES).index(a["name"]))
     return {"version": r["tag_name"].removeprefix("v"), "url": r["html_url"], "files": files}
 
 
@@ -84,7 +87,8 @@ def table(rel, t):
     head = "".join(f"<th>{c}</th>" for c in t["cols"])
     rows = "".join(f'<tr><td>{FILES[f["name"]]}</td><td><a href="{esc(f["browser_download_url"])}">{esc(f["name"])}</a>'
                    f'</td><td>{mb(f["size"])}</td><td><code>{esc(f["digest"][7:])}</code></td></tr>' for f in rel["files"])
-    return f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
+    note = "" if "DocNalar-Android.apk" in [f["name"] for f in rel["files"]] else f'<div class="note"><p>{t["no_apk"]}</p></div>'
+    return f'{note}<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
 
 
 def main():
