@@ -112,12 +112,14 @@ String _textBox(TextBlock b, int id, double f, double dx) {
       (b.height * fontSizePerBoxHeight * f * 100).round().clamp(400, 40000);
   // The substitute font may run wider than the original.
   final slack = (b.right - b.left) * f * 0.06 + 4;
+  // A single line never wraps, even in bold or a wider font.
+  final wrap = b.bottom - b.top > b.height * 1.6 ? 'square' : 'none';
   final centered = b.align == BlockAlign.center;
   final x = dx + b.left * f - (centered ? slack / 2 : 0);
   final runs = xmlEscape(b.text.replaceAll('\t', '    '));
   return '<p:sp><p:nvSpPr><p:cNvPr id="$id" name="Teks $id"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
       '<p:spPr>${_frame(x, b.top * f, (b.right - b.left) * f + slack, (b.bottom - b.top) * f)}<a:noFill/></p:spPr>'
-      '<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
+      '<p:txBody><a:bodyPr wrap="$wrap" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
       '<a:p>${centered ? '<a:pPr algn="ctr"/>' : ''}<a:r><a:rPr lang="id-ID" sz="$size"${b.isHeading ? ' b="1"' : ''}/>'
       '<a:t>$runs</a:t></a:r></a:p></p:txBody></p:sp>';
 }

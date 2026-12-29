@@ -38,6 +38,7 @@ for name, count in (("contoh-word.docx", 2), ("contoh-pp.pptx", 2), ("contoh-exc
     subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", folder / "lo", folder / name],
                    check=True, capture_output=True)
     pdf = folder / "lo" / (pathlib.Path(name).stem + ".pdf")
+    print(f"{name}: {pages(pdf)} pages", text(pdf)[:300])
     expect("Surat Keterangan" in text(pdf) and (count is None or pages(pdf) == count), f"LibreOffice opens {name}")
 
 for name in ("dari-word.pdf", "dari-excel.pdf", "dari-pp.pdf"):
