@@ -106,6 +106,47 @@ void main() {
       await source.dispose();
     });
 
+    test('the offered sizes are close to what the file becomes', () async {
+      final pdf = pw.Document();
+      for (var i = 0; i < 7; i++) {
+        final jpeg = img.encodeJpg(photo(1700, 2400, seed: i), quality: 98);
+        pdf.addPage(pw.Page(
+            pageFormat: PdfPageFormat.a4,
+            margin: pw.EdgeInsets.zero,
+            build: (_) => pw.Image(pw.MemoryImage(jpeg))));
+      }
+      final original = await pdf.save();
+      final source = await opener.open(original);
+      final plan =
+          await compressor.measure(source, original: original, isPdf: true);
+      expect(plan.exact, isFalse);
+      expect(plan.recommended!.level, 2);
+      expect([for (final o in plan.options) o.bytes],
+          orderedEquals([for (final o in plan.options) o.bytes]..sort((a, b) => b - a)));
+      for (final o in [plan.recommended!, plan.options.last]) {
+        final result = await compressor.compressAt(source,
+            original: original, isPdf: true, level: o.level);
+        expect(result.bytes.length, closeTo(o.bytes, o.bytes * .1));
+      }
+      await source.dispose();
+    });
+
+    test('advice: balanced first, smaller only when needed, else none', () {
+      CompressionPlan plan(int original) => CompressionPlan(original, const [
+            SizeOption(0, 900),
+            SizeOption(2, 500),
+            SizeOption(5, 250),
+            SizeOption(8, 100),
+          ], exact: true);
+      expect(plan(5000).recommended!.level, 2);
+      expect(plan(5000).options, hasLength(4));
+      expect(plan(400).recommended!.level, 5);
+      expect(plan(100).recommended, isNull);
+      expect(plan(5000).canReach(100), isTrue);
+      expect(plan(5000).canReach(99), isFalse);
+      expect(plan(5000).savedPercent(const SizeOption(2, 500)), 90);
+    });
+
     test('an impossible target gives the smallest readable file, and says so',
         () async {
       final original = img.encodePng(photo(1500, 2000), level: 0);

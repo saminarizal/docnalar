@@ -23,6 +23,41 @@ class CompressionResult {
 class DocumentCompressor {
   const DocumentCompressor();
 
+  /// Works out the sizes this document can get, from a few of its pages.
+  Future<CompressionPlan> measure(
+    DocumentSource source, {
+    required Uint8List original,
+    required bool isPdf,
+  }) async {
+    final pages = isPdf ? samplePages(source.pageCount) : [0];
+    final measured = <SizeOption>[];
+    for (final level in offeredLevels) {
+      final sizes = await _sizes(source, pages, level);
+      measured.add(SizeOption(level,
+          isPdf ? estimateTotal(sizes, source.pageCount) : sizes.single));
+    }
+    return CompressionPlan(original.length, measured,
+        exact: pages.length == source.pageCount);
+  }
+
+  /// Rewrites the document at one level, whatever size that gives.
+  Future<CompressionResult> compressAt(
+    DocumentSource source, {
+    required Uint8List original,
+    required bool isPdf,
+    required int level,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final bytes = await _rewrite(source, isPdf, level, onProgress);
+    if (bytes.length >= original.length) {
+      throw DocumentException(tr(
+          'Pilihan ini tidak membuat berkas lebih kecil. Pilih ukuran di bawahnya.',
+          'This choice does not make the file smaller. Choose a smaller size.'));
+    }
+    return CompressionResult(bytes, isPdf: isPdf, reachedTarget: true);
+  }
+
+  /// Rewrites the document at the best level that stays under [targetBytes].
   Future<CompressionResult> compress(
     DocumentSource source, {
     required Uint8List original,
@@ -36,15 +71,7 @@ class DocumentCompressor {
     }
     var level = isPdf ? await _firstLevel(source, targetBytes) : 0;
     while (true) {
-      final step = compressionLevels[level];
-      final exporter =
-          DocumentExporter(longEdge: step.longEdge, quality: step.quality);
-      final bytes = isPdf
-          ? await exporter.exportPdf(source,
-              lines: const [],
-              style: const WatermarkStyle(),
-              onProgress: onProgress)
-          : await _page(exporter, source, 0);
+      final bytes = await _rewrite(source, isPdf, level, onProgress);
       final last = level == compressionLevels.length - 1;
       if (bytes.length <= targetBytes || last) {
         if (bytes.length >= original.length) {
@@ -63,16 +90,31 @@ class DocumentCompressor {
   Future<int> _firstLevel(DocumentSource source, int targetBytes) async {
     final pages = samplePages(source.pageCount);
     for (var i = 0; i < compressionLevels.length - 1; i++) {
-      final step = compressionLevels[i];
-      final exporter =
-          DocumentExporter(longEdge: step.longEdge, quality: step.quality);
-      final sizes = [
-        for (final p in pages) (await _page(exporter, source, p)).length,
-      ];
+      final sizes = await _sizes(source, pages, i);
       if (estimateTotal(sizes, source.pageCount) <= targetBytes) return i;
     }
     return compressionLevels.length - 1;
   }
+
+  DocumentExporter _exporter(int level) => DocumentExporter(
+      longEdge: compressionLevels[level].longEdge,
+      quality: compressionLevels[level].quality);
+
+  Future<Uint8List> _rewrite(DocumentSource source, bool isPdf, int level,
+          void Function(int done, int total)? onProgress) =>
+      isPdf
+          ? _exporter(level).exportPdf(source,
+              lines: const [],
+              style: const WatermarkStyle(),
+              onProgress: onProgress)
+          : _page(_exporter(level), source, 0);
+
+  Future<List<int>> _sizes(
+          DocumentSource source, List<int> pages, int level) async =>
+      [
+        for (final p in pages)
+          (await _page(_exporter(level), source, p)).length,
+      ];
 
   Future<Uint8List> _page(DocumentExporter e, DocumentSource s, int index) =>
       e.flattenPage(s, index,

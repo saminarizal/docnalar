@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:docnalar/app/app.dart';
 import 'package:docnalar/app/desktop.dart';
@@ -15,9 +17,21 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 import 'export_test.dart' show redPng;
 import 'vault_test.dart' show MemoryKeyStore;
+
+/// Hard to pack without loss, so that JPEG gains a lot.
+Uint8List noisePng() {
+  final random = Random(1);
+  final image = img.Image(width: 1400, height: 2000);
+  for (final p in image) {
+    final v = 150 + random.nextInt(60);
+    p.setRgb(v, v, v);
+  }
+  return img.encodePng(image, level: 0);
+}
 
 void main() {
   for (final (name, size) in const [
@@ -70,7 +84,19 @@ void main() {
           .read(toolsProvider.notifier)
           .add([PickedDocument('foto.png', redPng())]));
       await tester.pump();
-      expect(find.text(tr('Ukuran maksimal', 'Maximum size')), findsOneWidget);
+      // Too small to gain anything: the app advises to send it as it is.
+      expect(find.textContaining(tr('sudah padat', 'already compact')),
+          findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.runAsync(() => container
+          .read(toolsProvider.notifier)
+          .add([PickedDocument('scan.png', noisePng())]));
+      await tester.pump();
+      expect(find.text(tr('Disarankan', 'Recommended')), findsOneWidget);
+      final chosen = container.read(toolsProvider);
+      expect(chosen.level, chosen.plan!.recommended!.level);
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox());

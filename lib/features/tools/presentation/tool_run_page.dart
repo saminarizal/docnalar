@@ -8,11 +8,10 @@ import '../../editor/presentation/editor_page.dart'
     show shareOrigin, showMessage;
 import '../domain/compression_plan.dart';
 import '../domain/tool.dart';
+import 'compress_options.dart';
 import 'tools_controller.dart';
 import 'tools_page.dart' show ToolIcon, toolsTab;
 import '../../../core/l10n.dart';
-
-const _targets = [100, 200, 300, 500, 1024];
 
 /// Shows the outcome of [work] or the reason it failed.
 Future<void> attempt(
@@ -33,7 +32,10 @@ class ToolRunPage extends ConsumerWidget {
     final s = ref.watch(toolsProvider);
     final c = ref.read(toolsProvider.notifier);
     final tool = s.tool;
-    final ready = s.files.isNotEmpty && !s.isBusy && s.output == null;
+    final ready = s.files.isNotEmpty &&
+        !s.isBusy &&
+        s.output == null &&
+        (tool != Tool.compress || canCompress(s));
     const gap = SizedBox(height: 20);
 
     final wide = MediaQuery.sizeOf(context).width >= 1000;
@@ -150,7 +152,7 @@ class ToolRunPage extends ConsumerWidget {
                       return null;
                     }),
                     child: Text(tool == Tool.compress
-                        ? tr('Kompres ke ${formatBytes(s.targetKb * 1024)}', 'Compress to ${formatBytes(s.targetKb * 1024)}')
+                        ? compressAction(s)
                         : tool.action),
                   ),
                 if (s.output != null && !s.isBusy)
@@ -172,35 +174,7 @@ class ToolRunPage extends ConsumerWidget {
     final heading = Theme.of(context).textTheme.titleMedium;
     switch (s.tool) {
       case Tool.compress:
-        return [
-          const SizedBox(height: 20),
-          Text(tr('Ukuran maksimal', 'Maximum size'), style: heading),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, children: [
-            for (final kb in _targets)
-              ChoiceChip(
-                label: Text(kb == 1024 ? '1 MB' : '$kb KB'),
-                showCheckmark: false,
-                selected: s.targetKb == kb,
-                onSelected: s.isBusy ? null : (_) => c.setTarget(kb),
-              ),
-          ]),
-          const SizedBox(height: 12),
-          TextFormField(
-            enabled: !s.isBusy,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(5),
-            ],
-            decoration: InputDecoration(
-                labelText: tr('Ukuran lain', 'Other size'), suffixText: 'KB'),
-            onChanged: (v) {
-              final kb = int.tryParse(v) ?? 0;
-              if (kb >= 20) c.setTarget(kb);
-            },
-          ),
-        ];
+        return [CompressOptions(state: s, controller: c)];
       case Tool.split:
         return [
           const SizedBox(height: 12),

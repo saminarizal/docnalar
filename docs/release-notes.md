@@ -1,8 +1,6 @@
-Tampilan baru, terutama di Windows: bilah samping, halaman awal baru, ruang edit tiga panel, seret berkas dari File Explorer, dan pintasan keyboard. Ada juga pencarian di brankas.
+Kompres kini menghitung dulu ukuran yang bisa dicapai setiap berkas. Aplikasi menyarankan ukuran terbaik dan menunjukkan ukuran terkecil yang masih terbaca. Batas yang tidak mungkin dicapai tidak bisa dipilih, dan berkas yang sudah padat disarankan untuk dikirim apa adanya.
 
-Antarmuka tersedia dalam bahasa Inggris dan Indonesia. Windows memakai Inggris sebagai bawaan, ponsel dan tablet memakai Indonesia. Ganti di Settings atau Pengaturan. Teks watermark tetap berbahasa Indonesia.
-
-Versi ini bisa dipasang langsung di atas 0.2.0.
+Versi ini bisa dipasang langsung di atas 0.2.0 dan 0.3.0.
 
 - **Windows x64:** `DocNalar-Setup-x64.exe`. Belum ditandatangani, jadi SmartScreen dapat menampilkan peringatan.
 - **Android:** `DocNalar-Android.apk`. APK uji dari GitHub Actions sebelum 0.2.0 harus dihapus dulu; isi brankasnya ikut terhapus.

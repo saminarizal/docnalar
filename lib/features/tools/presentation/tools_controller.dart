@@ -37,6 +37,8 @@ class ToolsState {
     this.files = const [],
     this.pageCount = 0,
     this.targetKb = 500,
+    this.plan,
+    this.level,
     this.ranges = '',
     this.splitAll = false,
     this.fitA4 = true,
@@ -51,12 +53,20 @@ class ToolsState {
   /// Pages of a single opened PDF or image, 0 when not known.
   final int pageCount;
   final int targetKb;
+
+  /// Sizes the opened file can get, null when they are not known.
+  final CompressionPlan? plan;
+
+  /// The chosen level of [plan], null when [targetKb] decides.
+  final int? level;
   final String ranges;
   final bool splitAll, fitA4, margin;
   final String? busyLabel;
   final ToolOutput? output;
 
   bool get isBusy => busyLabel != null;
+  SizeOption? get chosenSize =>
+      plan?.options.where((o) => o.level == level).firstOrNull;
   int get totalBytes => files.fold(0, (n, f) => n + f.bytes.length);
 }
 
@@ -72,6 +82,8 @@ class ToolsController extends Notifier<ToolsState> {
     List<PickedDocument>? files,
     int? pageCount,
     int? targetKb,
+    CompressionPlan? plan,
+    int? level,
     String? ranges,
     bool? splitAll,
     bool? fitA4,
@@ -84,6 +96,8 @@ class ToolsController extends Notifier<ToolsState> {
         files: files ?? state.files,
         pageCount: pageCount ?? state.pageCount,
         targetKb: targetKb ?? state.targetKb,
+        plan: plan ?? state.plan,
+        level: targetKb != null ? null : level ?? state.level,
         ranges: ranges ?? state.ranges,
         splitAll: splitAll ?? state.splitAll,
         fitA4: fitA4 ?? state.fitA4,
@@ -95,6 +109,7 @@ class ToolsController extends Notifier<ToolsState> {
   void start(Tool tool) => state = ToolsState(tool: tool);
   void clear() => start(state.tool);
   void setTarget(int kb) => state = _with(targetKb: kb);
+  void setLevel(int level) => state = _with(level: level);
   void setRanges(String v) => state = _with(ranges: v);
   void setSplitAll(bool v) => state = _with(splitAll: v);
   void setFitA4(bool v) => state = _with(fitA4: v);
@@ -124,12 +139,13 @@ class ToolsController extends Notifier<ToolsState> {
         if (total > 2 * maxDocumentBytes) {
           throw DocumentException(tr('Ukuran semua berkas melebihi 200 MB.', 'All files together are larger than 200 MB.'));
         }
+        if (tool == Tool.compress) return _measure(picked.first);
         var pages = 0;
         for (final f in picked) {
           if (tool.readsPdf && !DocumentOpener.isPdf(f.bytes)) {
             throw DocumentException(tr('${f.name} bukan PDF.', '${f.name} is not a PDF.'));
           }
-          if (tool.readsPdf || tool == Tool.compress || tool == Tool.jpgToPdf) {
+          if (tool.readsPdf || tool == Tool.jpgToPdf) {
             final source =
                 await ref.read(documentOpenerProvider).open(f.bytes);
             pages += source.pageCount;
@@ -142,6 +158,28 @@ class ToolsController extends Notifier<ToolsState> {
                 pageCount: state.pageCount + pages)
             : _with(files: picked, pageCount: pages);
       });
+
+  /// Opens the file to compress and works out the sizes to offer.
+  Future<void> _measure(PickedDocument file) async {
+    final source = await ref.read(documentOpenerProvider).open(file.bytes);
+    try {
+      ToolsState next(String label, [CompressionPlan? plan]) => ToolsState(
+            files: [file],
+            pageCount: source.pageCount,
+            plan: plan,
+            level: plan?.recommended?.level,
+            busyLabel: label,
+          );
+      final label = tr('Menghitung ukuran yang bisa dicapai…',
+          'Working out the possible sizes…');
+      state = next(label);
+      final plan = await const DocumentCompressor().measure(source,
+          original: file.bytes, isPdf: DocumentOpener.isPdf(file.bytes));
+      state = next(label, plan);
+    } finally {
+      await source.dispose();
+    }
+  }
 
   Future<void> run() => _busy(tr('Memproses…', 'Processing…'), () async {
         final output = await _run();
@@ -288,13 +326,22 @@ class ToolsController extends Notifier<ToolsState> {
   Future<ToolOutput> _compress(Uint8List bytes) async {
     final target = state.targetKb * 1024;
     final source = await ref.read(documentOpenerProvider).open(bytes);
+    final isPdf = DocumentOpener.isPdf(bytes);
+    final level = state.chosenSize?.level;
+    const compressor = DocumentCompressor();
     final CompressionResult result;
     try {
-      result = await const DocumentCompressor().compress(source,
-          original: bytes,
-          isPdf: DocumentOpener.isPdf(bytes),
-          targetBytes: target,
-          onProgress: _progress);
+      result = level != null
+          ? await compressor.compressAt(source,
+              original: bytes,
+              isPdf: isPdf,
+              level: level,
+              onProgress: _progress)
+          : await compressor.compress(source,
+              original: bytes,
+              isPdf: isPdf,
+              targetBytes: target,
+              onProgress: _progress);
     } finally {
       await source.dispose();
     }

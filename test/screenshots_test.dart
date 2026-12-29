@@ -21,10 +21,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdfrx/pdfrx.dart' show pdfrxInitialize;
 
+import 'tools_test.dart' show photo;
 import 'vault_test.dart' show MemoryKeyStore;
 
 /// Draws the real screens with the real fonts into the folder named by
@@ -64,6 +66,19 @@ Future<Uint8List> _letter() async {
             pw.Text('Nomor pegawai: 0000 1111 2222'),
           ]),
     ));
+  }
+  return doc.save();
+}
+
+/// A phone scan: twelve heavy photo pages.
+Future<Uint8List> _scan() async {
+  final doc = pw.Document();
+  for (var i = 0; i < 12; i++) {
+    final jpeg = img.encodeJpg(photo(1700, 2400, seed: i), quality: 98);
+    doc.addPage(pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: pw.EdgeInsets.zero,
+        build: (_) => pw.Image(pw.MemoryImage(jpeg))));
   }
   return doc.save();
 }
@@ -153,6 +168,9 @@ void main() {
       tabs.open(1);
       await settle();
       await tester.tap(find.text(tr('Kompres', 'Compress')));
+      await tester.runAsync(() async => container
+          .read(toolsProvider.notifier)
+          .add([PickedDocument(tr('Pindaian contoh.pdf', 'Sample scan.pdf'), await _scan())]));
       await shot('7-kompres');
       await tester.runAsync(() async {
         final c = container.read(toolsProvider.notifier);
