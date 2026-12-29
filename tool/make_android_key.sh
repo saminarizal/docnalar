@@ -11,12 +11,16 @@ read -rsp "Ulangi kata sandi: " AGAIN; echo
 [ "$PASS" = "$AGAIN" ] || { echo "Kata sandi tidak sama."; exit 1; }
 [ ${#PASS} -ge 12 ] || { echo "Kata sandi terlalu pendek."; exit 1; }
 export PASS
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+# Relative names only: with path conversion off, Git for Windows' openssl cannot find /tmp.
+key=.docnalar-key.tmp cert=.docnalar-cert.tmp log=.docnalar-log.tmp
+trap 'rm -f "$key" "$cert" "$log"' EXIT
+fail() { echo "GAGAL membuat kunci. Pesan openssl:"; cat "$log"; rm -f docnalar-release.p12 docnalar-release.base64.txt; exit 1; }
+echo "Membuat kunci, tunggu sebentar..."
 openssl req -x509 -newkey rsa:4096 -sha256 -days 10950 -subj "/CN=DocNalar" \
-  -keyout "$tmp/key.pem" -out "$tmp/cert.pem" -passout env:PASS 2>/dev/null
-openssl pkcs12 -export -name docnalar -inkey "$tmp/key.pem" -in "$tmp/cert.pem" \
-  -passin env:PASS -passout env:PASS -out docnalar-release.p12
-openssl base64 -A -in docnalar-release.p12 -out docnalar-release.base64.txt
+  -keyout "$key" -out "$cert" -passout env:PASS 2>"$log" || fail
+openssl pkcs12 -export -name docnalar -inkey "$key" -in "$cert" \
+  -passin env:PASS -passout env:PASS -out docnalar-release.p12 2>"$log" || fail
+openssl base64 -A -in docnalar-release.p12 -out docnalar-release.base64.txt 2>"$log" || fail
 cat <<'T'
 Selesai. Di GitHub: Settings > Secrets and variables > Actions, tambahkan dua secret:
   ANDROID_KEYSTORE_BASE64    isi berkas docnalar-release.base64.txt
