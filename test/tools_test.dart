@@ -2,14 +2,24 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:archive/archive.dart';
 import 'package:docnalar/core/files/file_gateway.dart';
 import 'package:docnalar/features/document/data/document_opener.dart';
 import 'package:docnalar/features/document/domain/document_source.dart';
 import 'package:docnalar/features/tools/data/document_compressor.dart';
-import 'package:docnalar/features/tools/data/pdf_to_word_converter.dart';
+import 'package:docnalar/features/tools/data/docx_writer.dart';
+import 'package:docnalar/features/tools/data/office_to_pdf.dart';
+import 'package:docnalar/features/tools/data/pdf_editor.dart';
+import 'package:docnalar/features/tools/data/pdf_text_reader.dart';
+import 'package:docnalar/features/tools/data/pdf_tools.dart';
+import 'package:docnalar/features/tools/data/pptx_writer.dart';
+import 'package:docnalar/features/tools/data/xlsx_to_pdf.dart';
+import 'package:docnalar/features/tools/data/xlsx_writer.dart';
 import 'package:docnalar/features/tools/domain/compression_plan.dart';
+import 'package:docnalar/features/tools/domain/page_ranges.dart';
+import 'package:docnalar/features/tools/domain/text_grid.dart';
 import 'package:docnalar/features/tools/domain/text_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -35,6 +45,25 @@ List<PlacedChar> word(String s, double x, double y, {double size = 10}) => [
       for (var i = 0; i < s.length; i++)
         PlacedChar(s[i], x + i * size * .5, y, x + (i + 1) * size * .5, y + size),
     ];
+
+String part(Uint8List file, String name) => utf8.decode(
+    ZipDecoder().decodeBytes(file).findFile(name)!.readBytes()!);
+
+/// Text of every page.
+Future<List<String>> texts(Uint8List pdf) async {
+  final doc = await PdfDocument.openData(pdf);
+  final out = [
+    for (final p in doc.pages) (await p.loadStructuredText()).fullText,
+  ];
+  await doc.dispose();
+  return out;
+}
+
+/// CI opens these files with other programs.
+void sample(String name, Uint8List bytes) {
+  final folder = Platform.environment['DOCNALAR_SAMPLES'];
+  if (folder != null) File('$folder/$name').writeAsBytesSync(bytes);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -131,20 +160,30 @@ void main() {
     });
   });
 
-  group('PDF to Word', () {
-    test('text stays editable and a scan becomes a picture', () async {
-      final pdf = pw.Document()
+  group('from PDF', () {
+    late Uint8List pdf;
+    setUpAll(() async {
+      pw.Widget cell(String t) => pw.SizedBox(width: 120, child: pw.Text(t));
+      final doc = pw.Document()
         ..addPage(pw.Page(
           pageFormat: PdfPageFormat.a4,
           build: (_) => pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text('Surat Keterangan', style: const pw.TextStyle(fontSize: 24)),
+                pw.Text('Surat Keterangan',
+                    style: const pw.TextStyle(fontSize: 24)),
                 pw.SizedBox(height: 20),
                 pw.Text(
                     'Dokumen ini menerangkan bahwa data A & B <benar> adanya. ' *
                         4,
                     style: const pw.TextStyle(fontSize: 12)),
+                pw.SizedBox(height: 30),
+                for (final row in [
+                  ['Nama', 'NIK', 'Jumlah'],
+                  ['Budi', '3171000000000001', '25'],
+                  ['Sari', '0812', '7'],
+                ])
+                  pw.Row(children: row.map(cell).toList()),
               ]),
         ))
         ..addPage(pw.Page(
@@ -152,39 +191,191 @@ void main() {
           build: (_) =>
               pw.Image(pw.MemoryImage(img.encodeJpg(photo(400, 560)))),
         ));
-      final result =
-          await const PdfToWordConverter().convert(await pdf.save());
-      expect(result.pages, 2);
-      expect(result.pictures, 1);
+      pdf = await doc.save();
+    });
 
-      final zip = ZipDecoder().decodeBytes(result.bytes);
-      final xml = utf8.decode(zip.findFile('word/document.xml')!.readBytes()!);
-      // ignore: avoid_print
-      print('sizes: ${RegExp(r'w:sz w:val="(\d+)"').allMatches(xml).map((m) => m[1]).toList()}');
+    test('Word: text stays editable and a scan becomes a picture', () async {
+      final pages = await readPages(pdf);
+      expect(pages.map((p) => p.isPicture), [false, true]);
+      final docx = buildDocx([
+        DocxPage.text(pages[0].width, pages[0].height, pages[0].layout()),
+        DocxPage.picture(pages[1].width, pages[1].height, pages[1].jpeg!),
+      ]);
+      final xml = part(docx, 'word/document.xml');
       expect(xml, contains('Surat Keterangan'));
       expect(xml, contains('A &amp; B &lt;benar&gt;'));
       expect(xml, contains('Heading1'));
-      expect(RegExp('<w:p>').allMatches(xml), hasLength(3));
-      expect(zip.findFile('word/media/page1.jpg'), isNotNull);
       final sizes = [
         for (final m in RegExp(r'w:sz w:val="(\d+)"').allMatches(xml))
           int.parse(m[1]!) / 2,
       ];
-      expect(sizes.first, closeTo(24, 3));
-      expect(sizes[1], closeTo(12, 2));
+      expect(sizes.first, closeTo(24, 1.5));
+      expect(sizes[1], closeTo(12, 1));
+      sample('contoh-word.docx', docx);
+    });
 
-      // CI opens this file with LibreOffice.
-      final folder = Platform.environment['DOCNALAR_SAMPLES'];
-      if (folder != null) {
-        File('$folder/contoh.docx').writeAsBytesSync(result.bytes);
+    test('PowerPoint: one slide per page with text boxes', () async {
+      final pages = await readPages(pdf);
+      final pptx = buildPptx([
+        for (final p in pages)
+          PptxSlide(p.width, p.height,
+              blocks: p.isPicture ? const [] : p.layout().blocks, jpeg: p.jpeg),
+      ]);
+      expect(part(pptx, 'ppt/slides/slide1.xml'), contains('Surat Keterangan'));
+      expect(part(pptx, 'ppt/slides/slide2.xml'), contains('<p:pic>'));
+      sample('contoh-pp.pptx', pptx);
+    });
+
+    test('Excel: a table lands in its own columns, long numbers intact',
+        () async {
+      final page = (await readPages(pdf, pictures: false)).first;
+      final grid = buildGrid(page.chars!);
+      expect(grid, containsAllInOrder([
+        ['Nama', 'NIK', 'Jumlah'],
+        ['Budi', '3171000000000001', '25'],
+        ['Sari', '0812', '7'],
+      ]));
+      final xlsx = buildXlsx({'Halaman 1': grid});
+      final xml = part(xlsx, 'xl/worksheets/sheet1.xml');
+      expect(xml, contains('<v>25</v>'));
+      expect(xml, contains('>3171000000000001</t>'));
+      expect(xml, contains('>0812</t>'));
+      sample('contoh-excel.xlsx', xlsx);
+    });
+
+    test('JPG: one picture per page', () async {
+      final images = await pdfToJpgs(pdf);
+      expect(images, hasLength(2));
+      expect(img.decodeJpg(images.first)!.height, closeTo(2339, 2));
+    });
+
+    test('merge keeps order and text; split takes the pages asked for',
+        () async {
+      final merged = await mergePdfs([('a.pdf', pdf), ('b.pdf', pdf)]);
+      expect((await texts(merged)).map((t) => t.contains('Surat')),
+          [true, false, true, false]);
+      final picked = await extractPages(merged, [1, 2]);
+      expect((await texts(picked)).map((t) => t.contains('Surat')),
+          [false, true]);
+      final parts = await splitPages(pdf);
+      expect(parts, hasLength(2));
+      expect(await texts(parts.first), [contains('Surat')]);
+      final zip = ZipDecoder().decodeBytes(await zipFiles({'1.pdf': parts[0]}));
+      expect(zip.files.single.name, '1.pdf');
+      await expectLater(mergePdfs([('foto.jpg', Uint8List(9))]),
+          throwsA(isA<DocumentException>()));
+    });
+
+    test('edit: the edited page is flattened, the other keeps its text',
+        () async {
+      final twice = await mergePdfs([('a.pdf', pdf), ('b.pdf', pdf)]);
+      final source = await opener.open(twice);
+      final result = await saveEdits(twice, source, {
+        0: [
+          const TextEdit(Offset(.1, .1), 'Catatan', .03, 0xFFB42318),
+          const StrokeEdit([Offset(.1, .8), Offset(.5, .9)], .01, 0xFF1F3A8A),
+          const BoxEdit(Rect.fromLTRB(.6, .6, .9, .9), .02, 0xFF166534,
+              filled: true),
+        ],
+      });
+      await source.dispose();
+      final found = await texts(result);
+      expect(found, hasLength(4));
+      expect(found[0].trim(), isEmpty);
+      expect(found[2], contains('Surat'));
+      final page = img.decodeJpg((await pdfToJpgs(result)).first)!;
+      final marked =
+          page.getPixel((page.width * .75).round(), (page.height * .75).round());
+      expect(marked.r, lessThan(210));
+      expect(marked.g, greaterThan(marked.r));
+    });
+  });
+
+  group('to PDF', () {
+    Uint8List fixture(String name) =>
+        File('test/fixtures/$name').readAsBytesSync();
+    late List<ByteData> fonts;
+    setUpAll(() => fonts = [
+          for (final n in ['Regular', 'Bold', 'Italic', 'BoldItalic'])
+            ByteData.sublistView(
+                File('assets/fonts/LiberationSans-$n.ttf').readAsBytesSync()),
+        ]);
+
+    test('Word: text, lists, tables and page breaks', () async {
+      final r =
+          await convertOffice(fixture('contoh.docx'), OfficeKind.word, fonts);
+      sample('dari-word.pdf', r.bytes);
+      final pages = await texts(r.bytes);
+      final all = pages.join('\n');
+      expect(pages.length, greaterThanOrEqualTo(3));
+      for (final t in [
+        'Surat Perjanjian Contoh', 'Pasal 1', 'teks tebal', 'é ü', '€', //
+        'Butir kedua', '2.', 'Langkah dua', 'Sel 33',
+      ]) {
+        expect(all, contains(t));
+      }
+      expect(pages.first, isNot(contains('Halaman kedua')));
+      expect(r.skipped, 0);
+    });
+
+    test('Excel: formats, several pages, hidden sheets left out', () async {
+      final r =
+          await convertOffice(fixture('contoh.xlsx'), OfficeKind.excel, fonts);
+      sample('dari-excel.pdf', r.bytes);
+      final all = (await texts(r.bytes)).join('\n');
+      for (final t in [
+        'Orang 80', '25/12/2026', '1.500.000,50', '12,5%', 'Kolom panjang 39', //
+      ]) {
+        expect(all, contains(t));
+      }
+      expect(all, isNot(contains('tersembunyi')));
+    });
+
+    test('PowerPoint: one page per slide', () async {
+      final r = await convertOffice(
+          fixture('contoh.pptx'), OfficeKind.powerPoint, fonts);
+      sample('dari-pp.pdf', r.bytes);
+      final pages = await texts(r.bytes);
+      expect(pages, hasLength(2));
+      expect(pages[0], contains('Judul Presentasi'));
+      expect(pages[1], allOf(contains('Poin dua'), contains('Nilai 9')));
+    });
+
+    test('images: one page each, turned to fit', () async {
+      final pdf = await imagesToPdf([
+        ('a.png', img.encodePng(photo(300, 200))),
+        ('b.jpg', img.encodeJpg(photo(200, 300))),
+      ]);
+      final doc = await PdfDocument.openData(pdf);
+      expect(doc.pages.map((p) => p.width > p.height), [true, false]);
+      await doc.dispose();
+    });
+
+    test('wrong, old and damaged files get a readable message', () async {
+      for (final bytes in [
+        fixture('contoh.xlsx'),
+        Uint8List.fromList([0xD0, 0xCF, 0x11, 0xE0, 0, 0, 0, 0, 0]),
+        Uint8List.fromList(List.filled(50, 7)),
+      ]) {
+        await expectLater(convertOffice(bytes, OfficeKind.word, fonts),
+            throwsA(isA<DocumentException>()));
       }
     });
 
-    test('images are refused with a readable message', () async {
-      await expectLater(
-          const PdfToWordConverter().convert(Uint8List.fromList([1, 2, 3])),
-          throwsA(isA<DocumentException>()));
+    test('numbers and dates follow their cell format', () {
+      expect(formatCell(1234567.891, '#,##0.00'), '1.234.567,89');
+      expect(formatCell(0.5, '0%'), '50%');
+      expect(formatCell(46381.75, 'dd/mm/yyyy hh:mm'), '25/12/2026 18:00');
+      expect(formatCell(0.1 + 0.2, ''), '0,3');
+      expect(formatCell(42, '"Rp" #,##0;[Red]-#,##0'), '42');
     });
+  });
+
+  test('page ranges', () {
+    expect(parsePageRanges('1-3, 5', 5), [0, 1, 2, 4]);
+    for (final bad in ['', '0', '3-1', '6', 'dua']) {
+      expect(() => parsePageRanges(bad, 5), throwsA(isA<DocumentException>()));
+    }
   });
 
   test('export names carry the right extension', () {

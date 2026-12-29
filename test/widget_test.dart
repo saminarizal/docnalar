@@ -7,6 +7,7 @@ import 'package:docnalar/core/database/app_database.dart';
 import 'package:docnalar/core/files/file_gateway.dart';
 import 'package:docnalar/features/editor/presentation/editor_controller.dart';
 import 'package:docnalar/features/editor/presentation/editor_panel.dart';
+import 'package:docnalar/features/tools/presentation/tools_controller.dart';
 import 'package:docnalar/features/vault/data/encrypted_vault_repository.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +55,15 @@ void main() {
 
       await tester.tap(find.text('Alat').first);
       await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Gabungkan PDF'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Kompres'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(() => container
+          .read(toolsProvider.notifier)
+          .add([PickedDocument('foto.png', redPng())]));
+      await tester.pump();
       expect(find.text('Ukuran maksimal'), findsOneWidget);
       expect(tester.takeException(), isNull);
 

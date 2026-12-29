@@ -17,7 +17,11 @@ class TextLine {
 enum BlockAlign { left, center }
 
 class TextBlock {
-  TextBlock(this.text, this.height, this.align);
+  TextBlock(this.text, this.height, this.align,
+      {this.left = 0, this.top = 0, this.right = 0, this.bottom = 0});
+
+  /// Bounds on the page, in points from the top left.
+  double left, top, right, bottom;
   String text;
 
   /// Height of the tallest line, in points.
@@ -52,10 +56,18 @@ PageLayout layoutPage(List<PlacedChar> chars, double pageWidth) {
     if (last != null && _continues(last, line, left, right, centered)) {
       final block = blocks.last;
       block.text = _join(block.text, line.text);
-      block.height = math.max(block.height, line.height);
+      block
+        ..height = math.max(block.height, line.height)
+        ..left = math.min(block.left, line.left)
+        ..right = math.max(block.right, line.right)
+        ..bottom = math.max(block.bottom, line.bottom);
     } else {
       blocks.add(TextBlock(line.text, line.height,
-          centered ? BlockAlign.center : BlockAlign.left));
+          centered ? BlockAlign.center : BlockAlign.left,
+          left: line.left,
+          top: line.top,
+          right: line.right,
+          bottom: line.bottom));
     }
     previous = line;
   }
@@ -65,7 +77,9 @@ PageLayout layoutPage(List<PlacedChar> chars, double pageWidth) {
   return PageLayout(blocks, left, right);
 }
 
-List<TextLine> buildLines(List<PlacedChar> chars) {
+/// With [splitGap], a gap wider than that many line heights starts a new line
+/// instead of adding a tab.
+List<TextLine> buildLines(List<PlacedChar> chars, {double? splitGap}) {
   final lines = <TextLine>[];
   TextLine? line;
   var pendingSpace = false;
@@ -79,9 +93,11 @@ List<TextLine> buildLines(List<PlacedChar> chars) {
       continue;
     }
     final current = line;
-    if (current != null && _sameLine(current, c)) {
+    final unit = math.max(current?.height ?? 0, 4.0);
+    if (current != null &&
+        _sameLine(current, c) &&
+        (splitGap == null || c.left - current.right <= unit * splitGap)) {
       final gap = c.left - current.right;
-      final unit = math.max(current.height, 4.0);
       if (gap > unit * 1.8) {
         current.text += '\t'; // Table cell or tab stop
       } else if (pendingSpace) {

@@ -30,16 +30,22 @@ class DocumentExporter {
     required List<String> lines,
     required WatermarkStyle style,
     Map<int, List<Redaction>> redactions = const {},
+    List<int>? pages,
+    void Function(int page, ui.Canvas canvas, ui.Size size)? overlay,
     void Function(int done, int total)? onProgress,
   }) async {
     final pdf = pw.Document();
-    for (var i = 0; i < source.pageCount; i++) {
+    final chosen = pages ?? List.generate(source.pageCount, (i) => i);
+    for (final (n, i) in chosen.indexed) {
       final jpeg = await flattenPage(
         source,
         i,
         lines: lines,
         style: style,
         redactions: redactions[i] ?? const [],
+        overlay: overlay == null
+            ? null
+            : (canvas, size) => overlay(i, canvas, size),
       );
       final size = source.pageSize(i);
       final image = pw.MemoryImage(jpeg);
@@ -50,7 +56,7 @@ class DocumentExporter {
           child: pw.Image(image, fit: pw.BoxFit.fill),
         ),
       ));
-      onProgress?.call(i + 1, source.pageCount);
+      onProgress?.call(n + 1, chosen.length);
     }
     return pdf.save();
   }
@@ -61,6 +67,7 @@ class DocumentExporter {
     required List<String> lines,
     required WatermarkStyle style,
     required List<Redaction> redactions,
+    void Function(ui.Canvas canvas, ui.Size size)? overlay,
   }) async {
     final page = await source.renderPage(index, longEdge: longEdge);
     final width = page.width, height = page.height;
@@ -72,6 +79,7 @@ class DocumentExporter {
     canvas.drawImage(page, ui.Offset.zero, ui.Paint());
     paintOverlay(canvas, size,
         lines: lines, style: style, redactions: redactions);
+    overlay?.call(canvas, size);
     final picture = recorder.endRecording();
     final flat = await picture.toImage(width, height);
     picture.dispose();

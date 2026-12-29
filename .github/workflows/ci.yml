@@ -34,15 +34,12 @@ jobs:
       - run: flutter test
         env:
           DOCNALAR_SAMPLES: samples
-      - name: Open the Word file in LibreOffice
+      - name: Open the converted files in other programs
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-writer poppler-utils > /dev/null
-          soffice --headless --convert-to pdf --outdir samples samples/contoh.docx
-          pdfinfo samples/contoh.pdf | grep -E 'Pages|Page size'
-          test "$(pdfinfo samples/contoh.pdf | awk '/^Pages/{print $2}')" = 2
-          pdftotext samples/contoh.pdf - | tee samples/contoh.txt
-          grep -q 'Surat Keterangan' samples/contoh.txt
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils > /dev/null
+          python3 -m pip install -q --break-system-packages python-docx python-pptx openpyxl
+          python3 tool/check_samples.py samples
 
   android:
     needs: test

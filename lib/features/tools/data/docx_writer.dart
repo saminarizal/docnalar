@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 
 import '../domain/text_layout.dart';
+import 'ooxml.dart';
 
 /// A page of the Word file: either editable text or a picture of a scan.
 class DocxPage {
@@ -21,7 +22,7 @@ class DocxPage {
 }
 
 /// Ratio of font size to the height of the character boxes PDFium reports.
-const fontSizePerBoxHeight = 1.0;
+const fontSizePerBoxHeight = 1.05;
 
 Future<Uint8List> writeDocx(List<DocxPage> pages) =>
     Isolate.run(() => buildDocx(pages));
@@ -117,7 +118,7 @@ String _section(DocxPage page) {
 String _paragraph(TextBlock block, String section) {
   final halfPoints =
       (block.height * fontSizePerBoxHeight * 2).round().clamp(12, 144);
-  final runs = block.text.split('\t').map(_escape).map((t) =>
+  final runs = block.text.split('\t').map(xmlEscape).map((t) =>
       '<w:r><w:rPr><w:sz w:val="$halfPoints"/></w:rPr>'
       '<w:t xml:space="preserve">$t</w:t></w:r>');
   return '<w:p><w:pPr>${block.isHeading ? '<w:pStyle w:val="Heading1"/>' : ''}'
@@ -139,10 +140,3 @@ String _picture(int i, DocxPage page) {
       '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
       '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
 }
-
-/// Also drops control characters, which are not allowed in XML.
-String _escape(String s) => s
-    .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]'), '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');

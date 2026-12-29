@@ -29,6 +29,21 @@ class FileGateway {
         : PickedDocument(file.name, await file.readAsBytes());
   }
 
+  /// Opens the system picker for files with these extensions.
+  Future<List<PickedDocument>> pickTyped(List<String> extensions,
+      {required bool multiple}) async {
+    final files = multiple
+        ? await FilePicker.pickFiles(
+            type: FileType.custom, allowedExtensions: extensions)
+        : [
+            ?await FilePicker.pickFile(
+                type: FileType.custom, allowedExtensions: extensions),
+          ];
+    return [
+      for (final f in files) PickedDocument(f.name, await f.readAsBytes()),
+    ];
+  }
+
   Future<PickedDocument?> pickImage({required bool camera}) async {
     final file = await ImagePicker().pickImage(
       source: camera ? ImageSource.camera : ImageSource.gallery,
