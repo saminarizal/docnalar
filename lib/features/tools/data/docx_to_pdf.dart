@@ -128,7 +128,7 @@ class DocxToPdf {
           pageFormat: format, maxPages: 2000, build: (_) => content));
     try {
       return OfficePdf(await pdf.save(), _skipped);
-    } on pw.TooManyPagesException {
+    } on Object {
       throw const DocumentException(
           'Tata letak dokumen ini terlalu rumit untuk diubah.');
     }

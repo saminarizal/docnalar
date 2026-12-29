@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pdfrx/pdfrx.dart' as pdfrx;
 
 import '../../document/data/document_exporter.dart';

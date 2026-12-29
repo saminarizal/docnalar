@@ -62,7 +62,7 @@ class XlsxToPdf {
     }
     try {
       return OfficePdf(await pdf.save(), _skipped);
-    } on pw.TooManyPagesException {
+    } on Object {
       throw const DocumentException('Ada sel yang terlalu panjang untuk satu halaman.');
     }
   }

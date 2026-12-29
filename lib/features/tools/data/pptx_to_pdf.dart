@@ -131,8 +131,7 @@ class PptxToPdf {
     if (mod == 1 && off == 0) return base;
     final hsl = base.toHsl();
     return PdfColorHsl(hsl.hue, hsl.saturation,
-            (hsl.lightness * mod + off).clamp(0, 1).toDouble())
-        .toRgb();
+            (hsl.lightness * mod + off).clamp(0, 1).toDouble());
   }
 
   PdfColor? _background(XmlElement? root) {
