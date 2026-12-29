@@ -61,21 +61,22 @@ class FileGateway {
   }
 
   /// Returns false when the user cancels.
-  Future<bool> saveAs(String name, Uint8List pdf) async =>
-      await FilePicker.saveFile(fileName: name, bytes: pdf) != null;
+  Future<bool> saveAs(String name, Uint8List bytes) async =>
+      await FilePicker.saveFile(fileName: name, bytes: bytes) != null;
 
   Directory get _shareFolder => Directory(p.join(_temp.path, 'docnalar_share'));
 
   /// [origin] anchors the share popover, which iPads require.
-  Future<void> share(String name, Uint8List pdf, {required Rect origin}) async {
+  Future<void> share(String name, Uint8List bytes,
+      {required Rect origin, String mimeType = 'application/pdf'}) async {
     // Receiving apps may still read the file after the sheet closes, so it is
     // removed before the next share and at the next start instead.
     await clearShared();
     await _shareFolder.create(recursive: true);
     final file = File(p.join(_shareFolder.path, name));
-    await file.writeAsBytes(pdf, flush: true);
+    await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(ShareParams(
-      files: [XFile(file.path, mimeType: 'application/pdf')],
+      files: [XFile(file.path, mimeType: mimeType)],
       sharePositionOrigin: origin,
     ));
   }
@@ -92,12 +93,13 @@ class FileGateway {
 }
 
 /// Safe on every target file system.
-String exportFileName(String original, String purpose) {
+String exportFileName(String original, String purpose,
+    {String extension = 'pdf'}) {
   String clean(String s) => s
       .replaceAll(RegExp(r'[^\p{L}\p{N}._ -]', unicode: true), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   final base = clean(p.basenameWithoutExtension(original));
   final name = '${base.isEmpty ? 'Dokumen' : base} - ${clean(purpose)}';
-  return '${name.length > 100 ? name.substring(0, 100).trim() : name}.pdf';
+  return '${name.length > 100 ? name.substring(0, 100).trim() : name}.$extension';
 }

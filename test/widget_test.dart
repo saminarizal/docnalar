@@ -52,6 +52,11 @@ void main() {
       expect(find.text('Simpan'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
+      await tester.tap(find.text('Alat').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Ukuran maksimal'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);
       await tester.pump(const Duration(seconds: 1));

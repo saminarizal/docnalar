@@ -43,7 +43,7 @@ class SettingsPage extends ConsumerWidget {
         alignment: Alignment.centerLeft,
         child: AboutListTile(
           applicationName: 'DocNalar',
-          applicationVersion: '0.1.1',
+          applicationVersion: '0.2.0',
           child: Text('Tentang dan lisensi'),
         ),
       ),

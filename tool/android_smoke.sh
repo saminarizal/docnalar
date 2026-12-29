@@ -10,10 +10,12 @@ sleep 20
 adb exec-out screencap -p > smoke/1-start.png
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 w=${size%x*}; h=${size#*x}
-adb shell input tap $((w / 2)) $((h * 93 / 100)); sleep 4
-adb exec-out screencap -p > smoke/2-vault.png
-adb shell input tap $((w * 5 / 6)) $((h * 93 / 100)); sleep 4
-adb exec-out screencap -p > smoke/3-settings.png
+i=2
+for tab in 3 5 7; do # centres of tabs 2 to 4, in eighths of the width
+  adb shell input tap $((w * tab / 8)) $((h * 93 / 100)); sleep 4
+  adb exec-out screencap -p > smoke/$i-tab.png
+  i=$((i + 1))
+done
 adb logcat -d > smoke/logcat.txt
 adb shell pidof "$app" || { echo "::error::The app is not running"; exit 1; }
 if grep -E 'E/flutter|FATAL EXCEPTION|E flutter' smoke/logcat.txt; then

@@ -1,4 +1,4 @@
-Versi ini menambahkan paket Android. Fitur aplikasinya sama dengan 0.1.0.
+Baru di versi ini: paket Android, kompres PDF dan foto sampai ukuran tertentu, serta ubah PDF ke Word. Keduanya berjalan luring di perangkat.
 
 DocNalar memberi watermark sesuai tujuan dan menyensor dokumen langsung di perangkat.
 

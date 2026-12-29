@@ -5,7 +5,7 @@
 Aplikasi untuk memberi watermark sesuai tujuan dan menyensor dokumen pribadi
 langsung di perangkat. Tanpa akun dan tanpa unggahan.
 
-> Status: 0.1.1, tahap awal. Android, Windows x64, dan iOS 15+ (belum ditandatangani).
+> Status: 0.2.0, tahap awal. Android, Windows x64, dan iOS 15+ (belum ditandatangani).
 
 ## Yang ada di versi ini
 
@@ -13,6 +13,8 @@ langsung di perangkat. Tanpa akun dan tanpa unggahan.
 - Watermark berisi tujuan, penerima, tanggal, dan masa berlaku.
 - Geser, ubah ukuran, dan putar watermark dengan sentuhan.
 - Sensor permanen: hasil ekspor adalah gambar rata tanpa lapisan teks asli.
+- Kompres PDF atau foto sampai di bawah ukuran yang diminta.
+- Ubah PDF ke Word; halaman hasil pindai masuk sebagai gambar.
 - Simpan, bagikan, atau masukkan ke brankas AES-256-GCM.
 - Tata letak ponsel, tablet, dan desktop; tema terang, gelap, dan sistem.
 

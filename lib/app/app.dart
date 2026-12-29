@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/editor/presentation/editor_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/tools/presentation/tools_page.dart';
 import '../features/vault/presentation/vault_page.dart';
 import 'providers.dart';
 import 'theme.dart';
@@ -38,6 +39,7 @@ class _Tab {
 
 const _tabs = [
   _Tab('Lindungi', Icons.approval_outlined, EditorPage()),
+  _Tab('Alat', Icons.build_outlined, ToolsPage()),
   _Tab('Brankas', Icons.lock_outline, VaultPage()),
   _Tab('Pengaturan', Icons.tune, SettingsPage()),
 ];

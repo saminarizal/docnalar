@@ -17,9 +17,13 @@ import '../domain/redaction.dart';
 /// attachment or metadata of the original is copied. The cost is that text in
 /// the result cannot be selected.
 class DocumentExporter {
-  const DocumentExporter({this.longEdge = 2339}); // A4 at 200 dpi
+  const DocumentExporter({
+    this.longEdge = 2339, // A4 at 200 dpi
+    this.quality = 90,
+  });
 
   final int longEdge;
+  final int quality;
 
   Future<Uint8List> exportPdf(
     DocumentSource source, {
@@ -77,12 +81,13 @@ class DocumentExporter {
     if (data == null) {
       throw DocumentException('Halaman ${index + 1} gagal diproses.');
     }
-    return _encodeJpeg(data.buffer.asUint8List(), width, height);
+    return _encodeJpeg(data.buffer.asUint8List(), width, height, quality);
   }
 }
 
 // Top level, so the isolate closure captures only what it needs.
-Future<Uint8List> _encodeJpeg(Uint8List rgba, int width, int height) =>
+Future<Uint8List> _encodeJpeg(
+        Uint8List rgba, int width, int height, int quality) =>
     Isolate.run(() => img.encodeJpg(
           img.Image.fromBytes(
             width: width,
@@ -92,5 +97,5 @@ Future<Uint8List> _encodeJpeg(Uint8List rgba, int width, int height) =>
             numChannels: 4,
             order: img.ChannelOrder.rgba,
           ),
-          quality: 90,
+          quality: quality,
         ));

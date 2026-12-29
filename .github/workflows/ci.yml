@@ -30,7 +30,19 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build
       - run: flutter analyze --no-fatal-infos
+      - run: mkdir samples
       - run: flutter test
+        env:
+          DOCNALAR_SAMPLES: samples
+      - name: Open the Word file in LibreOffice
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-writer poppler-utils > /dev/null
+          soffice --headless --convert-to pdf --outdir samples samples/contoh.docx
+          pdfinfo samples/contoh.pdf | grep -E 'Pages|Page size'
+          test "$(pdfinfo samples/contoh.pdf | awk '/^Pages/{print $2}')" = 2
+          pdftotext samples/contoh.pdf - | tee samples/contoh.txt
+          grep -q 'Surat Keterangan' samples/contoh.txt
 
   android:
     needs: test
