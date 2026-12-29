@@ -37,8 +37,19 @@ ThemeData buildTheme(Brightness brightness) {
   const minSize = Size(48, 48);
   const label = TextStyle(
       fontFamily: 'Public Sans', fontSize: 15, fontWeight: FontWeight.w600);
+  const tight = TextStyle(letterSpacing: 0);
   final base = ThemeData(
     colorScheme: scheme,
+    // Public Sans is drawn wide enough without Material's extra spacing.
+    textTheme: const TextTheme(
+      titleSmall: tight,
+      bodyLarge: tight,
+      bodyMedium: tight,
+      bodySmall: tight,
+      labelLarge: tight,
+      labelMedium: tight,
+      labelSmall: tight,
+    ),
     fontFamily: 'Public Sans',
     fontFamilyFallback: const ['Segoe UI', 'Roboto', 'SF Pro Text'],
     scaffoldBackgroundColor: scheme.surface,
@@ -70,8 +81,7 @@ ThemeData buildTheme(Brightness brightness) {
           fontWeight: w,
           height: 1.12,
           letterSpacing: 0);
-  // Public Sans is drawn wide enough without Material's extra spacing.
-  final t = base.textTheme.apply(letterSpacingFactor: 0);
+  final t = base.textTheme;
   return base.copyWith(
     textTheme: t.copyWith(
       displaySmall: head(t.displaySmall, 46)?.copyWith(height: 1.02),
