@@ -1,0 +1,20 @@
+name: uji30
+on:
+  push:
+    branches: [uji-30mb]
+permissions:
+  contents: write
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: "3.50.4", cache: true}
+      - run: flutter pub get && dart run build_runner build
+      - run: pip install -q pillow numpy --break-system-packages && sudo apt-get install -yq fonts-dejavu-core poppler-utils >/dev/null && python3 tool/buat30.py && ls -l u-*
+      - run: flutter test test/uji30_test.dart
+      - run: |
+          mkdir /tmp/o; for f in u-*.out u-*.pdf; do pdftoppm -r 200 -f 1 -l 1 -x 150 -y 150 -W 700 -H 420 -png "$f" "/tmp/o/${f%.*}"; done
+          cd /tmp/o; git init -qb uji-hasil; git config user.name a; git config user.email a@users.noreply.github.com; git add .; git commit -qm hasil
+          git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" uji-hasil
