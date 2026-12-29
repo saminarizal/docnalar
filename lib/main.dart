@@ -15,7 +15,7 @@ import 'features/vault/data/encrypted_vault_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  pdfrxFlutterInitialize();
+  await pdfrxFlutterInitialize();
 
   final support = await getApplicationSupportDirectory();
   await support.create(recursive: true);

@@ -13,7 +13,7 @@ import 'package:docnalar/features/tools/domain/compression_plan.dart';
 import 'package:docnalar/features/tools/domain/text_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:pdf/pdf.dart';
+import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdfrx/pdfrx.dart';
 

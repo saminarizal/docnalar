@@ -25,7 +25,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('PDF to watermarked copy in the encrypted vault', (tester) async {
-    pdfrxFlutterInitialize();
+    await pdfrxFlutterInitialize();
     final support = await getApplicationSupportDirectory();
     final dir = await Directory(support.path)
         .create(recursive: true)
