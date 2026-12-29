@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Colours with a fixed meaning, the same in both themes.
-abstract final class Ink {
+abstract final class BrandInk {
   /// Stamp-pad blue of the sidebar and the brand.
   static const deep = Color(0xFF14265E);
   static const deepRaised = Color(0xFF22387D);

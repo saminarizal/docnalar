@@ -123,7 +123,7 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Ink.deep,
+        color: BrandInk.deep,
         child: SafeArea(
           right: false,
           child: SizedBox(
@@ -143,7 +143,7 @@ class _Sidebar extends StatelessWidget {
                               fontFamily: 'Archivo',
                               fontSize: 24,
                               fontWeight: FontWeight.w700,
-                              color: Ink.onDeep)),
+                              color: BrandInk.onDeep)),
                     ]),
                   ),
                   const SizedBox(height: 32),
@@ -163,7 +163,7 @@ class _Sidebar extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.wifi_off, size: 18, color: Ink.onDeepMuted),
+                        Icon(Icons.wifi_off, size: 18, color: BrandInk.onDeepMuted),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -171,7 +171,7 @@ class _Sidebar extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 13,
                                 height: 1.4,
-                                color: Ink.onDeepMuted),
+                                color: BrandInk.onDeepMuted),
                           ),
                         ),
                       ],
@@ -199,18 +199,18 @@ class _SidebarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Ink.onDeep : Ink.onDeepMuted;
+    final color = selected ? BrandInk.onDeep : BrandInk.onDeepMuted;
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? Ink.deepRaised : Colors.transparent,
+        color: selected ? BrandInk.deepRaised : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          hoverColor: Ink.deepRaised.withValues(alpha: .6),
-          focusColor: Ink.deepRaised,
+          hoverColor: BrandInk.deepRaised.withValues(alpha: .6),
+          focusColor: BrandInk.deepRaised,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
             child: Row(children: [
@@ -227,7 +227,7 @@ class _SidebarItem extends StatelessWidget {
               ExcludeSemantics(
                 child: Text('$shortcutKey $number',
                     style: const TextStyle(
-                        fontSize: 12, color: Ink.onDeepMuted)),
+                        fontSize: 12, color: BrandInk.onDeepMuted)),
               ),
             ]),
           ),
