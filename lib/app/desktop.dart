@@ -37,7 +37,7 @@ class FileDrop extends ConsumerStatefulWidget {
     required this.onFiles,
     required this.child,
     this.enabled = true,
-    this.label = 'Lepaskan untuk membuka',
+    this.label,
   });
 
   final Future<void> Function(List<PickedDocument> files) onFiles;
