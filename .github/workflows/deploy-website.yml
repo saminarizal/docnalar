@@ -27,8 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p website/data
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq 'map(select(.draft | not)) | first // empty' > website/data/release.json
-          [ -s website/data/release.json ] || rm website/data/release.json
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq 'map(select(.draft | not))' > website/data/release.json
       - run: python3 website/build.py
       - uses: actions/upload-artifact@v4
         with:

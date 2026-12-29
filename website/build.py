@@ -3,7 +3,7 @@
     python website/build.py
 
 Uses only the standard library. website/data/release.json is optional: CI writes it from the GitHub API for a
-published release. Without it the site says that nothing is published and shows no download links.
+published releases. Without it the site says that nothing is published and shows no download links.
 """
 import html
 import json
@@ -34,7 +34,7 @@ LANGS = {
         "unsigned": "Installer Windows belum ditandatangani, jadi SmartScreen dapat menampilkan peringatan.",
         "pending": " (belum terbit)", "ios": "Untuk iPhone dan iPad",
         "no_apk": "APK Android belum tersedia di rilis ini. Paketnya sedang disiapkan untuk rilis berikutnya.",
-        "cols": ["Platform", "Berkas", "Ukuran", "SHA-256"],
+        "cols": ["Platform", "Versi", "Berkas", "Ukuran", "SHA-256"],
     },
     "en": {
         "nav": ["Home", "Features", "How it works", "Guide", "Privacy", "Release notes", "About", "Downloads"],
@@ -50,7 +50,7 @@ LANGS = {
         "unsigned": "The Windows installer is not code-signed, so SmartScreen may show a warning.",
         "pending": " (not released yet)", "ios": "For iPhone and iPad",
         "no_apk": "This release has no Android APK. It is being prepared for the next release.",
-        "cols": ["Platform", "File", "Size", "SHA-256"],
+        "cols": ["Platform", "Version", "File", "Size", "SHA-256"],
     },
 }
 esc = lambda s: html.escape(str(s), quote=True)  # noqa: E731
@@ -60,12 +60,19 @@ def load_release():
     path = SITE / "data" / "release.json"
     if not path.exists():
         return None
-    r = json.loads(path.read_text(encoding="utf-8"))
-    files = [a for a in r.get("assets", []) if a["name"] in FILES and str(a.get("digest", "")).startswith("sha256:")]
-    if r.get("draft") or not files:
+    releases = [r for r in json.loads(path.read_text(encoding="utf-8")) if not r.get("draft")]
+    releases.sort(key=lambda r: number(r["tag_name"].removeprefix("v")), reverse=True)
+    # Newest copy of every file: a platform that skips a version keeps its last tested one.
+    files = []
+    for name in FILES:
+        for r in releases:
+            found = [a for a in r["assets"] if a["name"] == name and str(a.get("digest", "")).startswith("sha256:")]
+            if found:
+                files.append(found[0] | {"version": r["tag_name"].removeprefix("v")})
+                break
+    if not files:
         return None
-    files.sort(key=lambda a: list(FILES).index(a["name"]))
-    return {"version": r["tag_name"].removeprefix("v"), "url": r["html_url"], "files": files}
+    return {"version": releases[0]["tag_name"].removeprefix("v"), "files": files}
 
 
 def number(v):
@@ -89,7 +96,7 @@ def table(rel, t):
     if not rel:
         return f'<div class="note"><p>{t["wait"].format(v=VERSION)}</p></div>'
     head = "".join(f"<th>{c}</th>" for c in t["cols"])
-    rows = "".join(f'<tr><td>{FILES[f["name"]]}</td><td><a href="{esc(f["browser_download_url"])}">{esc(f["name"])}</a>'
+    rows = "".join(f'<tr><td>{FILES[f["name"]]}</td><td>{f["version"]}</td><td><a href="{esc(f["browser_download_url"])}">{esc(f["name"])}</a>'
                    f'</td><td>{mb(f["size"])}</td><td><code>{esc(f["digest"][7:])}</code></td></tr>' for f in rel["files"])
     note = "" if "DocNalar-Android.apk" in [f["name"] for f in rel["files"]] else f'<div class="note"><p>{t["no_apk"]}</p></div>'
     return f'{note}<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
