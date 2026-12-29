@@ -21,7 +21,7 @@ class FontFit {
     if (font == null) return 0;
     try {
       final natural = font.stringMetrics(text).advanceWidth * size;
-      return ((width - natural) / text.length).clamp(-.08 * size, .08 * size);
+      return ((width - natural) / text.length).clamp(-.035 * size, .035 * size);
     } on Object {
       return 0; // Characters outside the standard fonts
     }

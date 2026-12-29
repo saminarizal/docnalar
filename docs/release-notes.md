@@ -1,3 +1,5 @@
+PDF ke Word dan PDF ke PowerPoint kini mempertahankan tampilan aslinya: posisi dan warna teks, huruf tebal, bingkai, logo, QR, dan tanda tangan. Teksnya tetap bisa disunting. Untuk Word tersedia pilihan "Sama seperti PDF" atau "Teks mengalir".
+
 Kompres kini menghitung dulu ukuran yang bisa dicapai setiap berkas. Aplikasi menyarankan ukuran terbaik dan menunjukkan ukuran terkecil yang masih terbaca. Batas yang tidak mungkin dicapai tidak bisa dipilih, dan berkas yang sudah padat disarankan untuk dikirim apa adanya.
 
 Versi ini bisa dipasang langsung di atas 0.2.0 dan 0.3.0.

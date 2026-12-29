@@ -335,6 +335,25 @@ void main() {
       sample('contoh-sertifikat-asli.pdf', await doc.save());
     });
 
+    test('type drawn as shapes by Chrome: bold, colour and ligatures', () async {
+      final page = (await readPages(
+              File('test/fixtures/chrome-type3.pdf').readAsBytesSync()))
+          .single;
+      expect(page.isDesigned, isTrue);
+      final look = {
+        for (final b in page.boxes()) b.text: b.lines.single.style!,
+      };
+      expect(look.keys, contains('Certified Contoh Professional (CCP)'));
+      expect(look['LEMBAGA CONTOH']!.bold, isTrue);
+      expect(look['LEMBAGA CONTOH']!.color, 'BF0012');
+      expect(look['LEMBAGA CONTOH']!.size, closeTo(31.5, .5));
+      expect(look['Nama Contoh']!.bold, isTrue);
+      expect(look['Dengan ini menerangkan bahwa']!.bold, isFalse);
+      sample('contoh-chrome.docx', buildDocx([
+        DocxPage.placed(page.width, page.height, page.boxes(), art: page.art),
+      ]));
+    });
+
     test('a letter flows, with its letterhead and colours', () async {
       final line = pw.TextStyle(fontSize: 11, lineSpacing: 2);
       final doc = pw.Document()
