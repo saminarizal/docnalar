@@ -68,3 +68,4 @@ dl.facts{margin:0}dl.facts dt{font:650 20px/1.25 var(--head);font-stretch:85%;ma
 details{border-top:1px solid var(--line);padding:15px 0}summary{cursor:pointer;font-weight:650}details p{margin:10px 0 0}
 .foot{border-top:1px solid var(--line);padding-block:40px;font-size:15px;color:var(--ink-2)}.foot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px}
 .foot p{margin:0 0 8px}.foot-name{font:750 21px var(--head);font-stretch:85%;color:var(--ink)}
+.screens{display:grid;grid-template-columns:minmax(0,1360fr) minmax(0,340fr);gap:clamp(12px,2vw,28px);align-items:center;margin:20px 0 14px}.screens img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}

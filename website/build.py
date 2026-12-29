@@ -68,6 +68,10 @@ def load_release():
     return {"version": r["tag_name"].removeprefix("v"), "url": r["html_url"], "files": files}
 
 
+def number(v):
+    return [int(x) for x in v.split(".")]
+
+
 def mb(n):
     return f"{n / 1_048_576:.0f} MB"
 
@@ -117,10 +121,13 @@ def main():
                 "alt_href": f"en/{page}.html" if lang == "id" else f"../{page}.html",
                 "alt_lang": "en" if lang == "id" else "id",
                 "fonts": t["fonts"].format(a=f'<a href="{base}assets/fonts/OFL-Archivo.txt">', b="</a>"),
-                "pending": "" if rel and version == VERSION else t["pending"],
                 "repo": REPO, "version": version, "base": base,
                 **{f"t:{k}": esc(v) for k, v in t.items() if isinstance(v, str)},
             }
+            # {{pending:0.3.0}} marks versions newer than the published one.
+            body = re.sub(r"\{\{pending:([\d.]+)\}\}",
+                          lambda m: "" if rel and number(m[1]) <= number(version) else t["pending"], body)
+            values["content"] = body
             out = layout
             for k, v in values.items():
                 out = out.replace("{{" + k + "}}", v)

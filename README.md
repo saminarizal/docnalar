@@ -5,7 +5,7 @@
 Aplikasi untuk memberi watermark sesuai tujuan dan menyensor dokumen pribadi
 langsung di perangkat. Tanpa akun dan tanpa unggahan.
 
-> Status: 0.2.0, tahap awal. Android, Windows x64, dan iOS 15+ (belum ditandatangani).
+> Status: 0.3.0, tahap awal. Android, Windows x64, dan iOS 15+ (belum ditandatangani).
 
 ## Yang ada di versi ini
 
