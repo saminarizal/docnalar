@@ -55,12 +55,13 @@ class _FileDropState extends ConsumerState<FileDrop> {
   bool get _active =>
       widget.enabled && (ModalRoute.of(context)?.isCurrent ?? true);
 
-  Future<void> _drop(DropDetails details) async {
+  Future<void> _drop(DropDoneDetails details) async {
     if (!mounted || !_active) return;
     setState(() => _over = false);
     final files = [
-      for (final item in details.items.whereType<DropFileItem>())
-        PickedDocument(item.name, await item.file.readAsBytes()),
+      for (final item in details.files)
+        if (item is! DropItemDirectory)
+          PickedDocument(item.name, await item.readAsBytes()),
     ];
     if (files.isNotEmpty && mounted) await widget.onFiles(files);
   }
@@ -70,12 +71,12 @@ class _FileDropState extends ConsumerState<FileDrop> {
     if (!ref.watch(dropSupportedProvider)) return widget.child;
     final scheme = Theme.of(context).colorScheme;
     return DropTarget(
-      enabled: widget.enabled,
-      onEnter: (_) {
+      enable: widget.enabled,
+      onDragEntered: (_) {
         if (_active) setState(() => _over = true);
       },
-      onLeave: () => setState(() => _over = false),
-      onDrop: _drop,
+      onDragExited: (_) => setState(() => _over = false),
+      onDragDone: _drop,
       child: Stack(fit: StackFit.passthrough, children: [
         widget.child,
         if (_over)
