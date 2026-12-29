@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../domain/document_source.dart';
+import '../../../core/l10n.dart';
 
 const maxDocumentBytes = 100 * 1024 * 1024;
 const maxPages = 200;
@@ -15,9 +16,9 @@ class DocumentOpener {
   const DocumentOpener();
 
   Future<DocumentSource> open(Uint8List bytes) async {
-    if (bytes.isEmpty) throw const DocumentException('Berkas ini kosong.');
+    if (bytes.isEmpty) throw DocumentException(tr('Berkas ini kosong.', 'This file is empty.'));
     if (bytes.length > maxDocumentBytes) {
-      throw const DocumentException('Ukuran berkas melebihi 100 MB.');
+      throw DocumentException(tr('Ukuran berkas melebihi 100 MB.', 'The file is larger than 100 MB.'));
     }
     // Decide by content, not by file extension.
     return isPdf(bytes) ? _openPdf(bytes) : _openImage(bytes);
@@ -42,15 +43,15 @@ class DocumentOpener {
     try {
       doc = await PdfDocument.openData(bytes);
     } on Object {
-      throw const DocumentException(
-          'PDF tidak bisa dibuka. Berkas mungkin rusak atau dilindungi kata sandi.');
+      throw DocumentException(
+          tr('PDF tidak bisa dibuka. Berkas mungkin rusak atau dilindungi kata sandi.', 'The PDF cannot be opened. It may be damaged or password-protected.'));
     }
     if (doc.pages.isEmpty || doc.pages.length > maxPages) {
       final n = doc.pages.length;
       await doc.dispose();
       throw DocumentException(n == 0
-          ? 'PDF ini tidak memiliki halaman.'
-          : 'PDF ini memiliki $n halaman. Batasnya $maxPages halaman.');
+          ? tr('PDF ini tidak memiliki halaman.', 'This PDF has no pages.')
+          : tr('PDF ini memiliki $n halaman. Batasnya $maxPages halaman.', 'This PDF has $n pages. The limit is $maxPages pages.'));
     }
     return _PdfSource(doc);
   }
@@ -67,8 +68,8 @@ class DocumentOpener {
       probe.dispose();
       return _ImageSource(bytes, ratio);
     } on Object {
-      throw const DocumentException(
-          'Format berkas tidak didukung. Gunakan PDF, JPG, PNG, atau WebP.');
+      throw DocumentException(
+          tr('Format berkas tidak didukung. Gunakan PDF, JPG, PNG, atau WebP.', 'This file type is not supported. Use PDF, JPG, PNG or WebP.'));
     }
   }
 }
@@ -136,7 +137,7 @@ class _PdfSource implements DocumentSource {
       backgroundColor: 0xFFFFFFFF,
     );
     if (rendered == null) {
-      throw DocumentException('Halaman ${index + 1} tidak bisa ditampilkan.');
+      throw DocumentException(tr('Halaman ${index + 1} tidak bisa ditampilkan.', 'Page ${index + 1} cannot be shown.'));
     }
     final img.Image raster;
     try {

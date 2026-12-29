@@ -8,6 +8,7 @@ import 'package:xml/xml.dart';
 import '../../document/domain/document_source.dart';
 import 'office_to_pdf.dart';
 import 'ooxml.dart';
+import '../../../core/l10n.dart';
 
 const _doc = 'word/document.xml';
 
@@ -101,7 +102,7 @@ class DocxToPdf {
 
   Future<OfficePdf> convert() async {
     final body = _in.xml(_doc)?.child('w:body');
-    if (body == null) throw const DocumentException('Berkas Word ini rusak.');
+    if (body == null) throw DocumentException(tr('Berkas Word ini rusak.', 'This Word file is damaged.'));
     _readStyles();
     _readLists();
 
@@ -129,8 +130,8 @@ class DocxToPdf {
     try {
       return OfficePdf(await pdf.save(), _skipped);
     } on Object {
-      throw const DocumentException(
-          'Tata letak dokumen ini terlalu rumit untuk diubah.');
+      throw DocumentException(
+          tr('Tata letak dokumen ini terlalu rumit untuk diubah.', 'The layout of this document is too complex to convert.'));
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/brand_mark.dart';
 import '../../../app/desktop.dart';
 import '../../../app/providers.dart';
+import '../../../core/l10n.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -16,15 +17,15 @@ class SettingsPage extends ConsumerWidget {
         final text = Theme.of(context).textTheme;
         final sections = [
           _Section(
-            title: 'Tampilan',
+            title: tr('Tampilan', 'Appearance'),
             child: Align(
               alignment: Alignment.centerLeft,
               child: SegmentedButton<ThemeMode>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: ThemeMode.system, label: Text('Sistem')),
-                  ButtonSegment(value: ThemeMode.light, label: Text('Terang')),
-                  ButtonSegment(value: ThemeMode.dark, label: Text('Gelap')),
+                segments: [
+                  ButtonSegment(value: ThemeMode.system, label: Text(tr('Sistem', 'System'))),
+                  ButtonSegment(value: ThemeMode.light, label: Text(tr('Terang', 'Light'))),
+                  ButtonSegment(value: ThemeMode.dark, label: Text(tr('Gelap', 'Dark'))),
                 ],
                 selected: {ref.watch(themeModeProvider)},
                 onSelectionChanged: (s) =>
@@ -32,14 +33,35 @@ class SettingsPage extends ConsumerWidget {
               ),
             ),
           ),
+          _Section(
+            title: tr('Bahasa', 'Language'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SegmentedButton<AppLanguage>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final l in AppLanguage.values)
+                      ButtonSegment(value: l, label: Text(l.label)),
+                  ],
+                  selected: {ref.watch(languageProvider)},
+                  onSelectionChanged: (s) =>
+                      ref.read(languageProvider.notifier).choose(s.first),
+                ),
+                const SizedBox(height: 10),
+                Text(tr('Teks watermark tetap berbahasa Indonesia.',
+                    'Watermark text stays in Indonesian.')),
+              ],
+            ),
+          ),
           if (isDesktop)
             _Section(
-              title: 'Pintasan keyboard',
+              title: tr('Pintasan keyboard', 'Keyboard shortcuts'),
               child: Column(children: [
                 for (final (keys, action) in [
-                  ('$shortcutKey + O', 'Buka dokumen'),
-                  ('$shortcutKey + S', 'Simpan hasil'),
-                  ('$shortcutKey + 1 sampai 4', 'Pindah halaman'),
+                  ('$shortcutKey + O', tr('Buka dokumen', 'Open a document')),
+                  ('$shortcutKey + S', tr('Simpan hasil', 'Save the result')),
+                  (tr('$shortcutKey + 1 sampai 4', '$shortcutKey + 1 to 4'), tr('Pindah halaman', 'Switch pages')),
                 ])
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -51,19 +73,19 @@ class SettingsPage extends ConsumerWidget {
                   ),
               ]),
             ),
-          const _Section(
-            title: 'Privasi',
+          _Section(
+            title: tr('Privasi', 'Privacy'),
             child: Text(
-              'DocNalar memproses dokumen di perangkat ini dan tidak '
+              tr('DocNalar memproses dokumen di perangkat ini dan tidak '
               'membutuhkan akun. Dokumen asli tidak disimpan. Hasil yang Anda '
               'masukkan ke brankas dienkripsi dengan AES-256-GCM, dan kuncinya '
               'disimpan oleh sistem operasi. Jika aplikasi atau datanya '
-              'dihapus, isi brankas ikut hilang.',
+              'dihapus, isi brankas ikut hilang.', 'DocNalar processes documents on this device and needs no account. Originals are not kept. Results you put in the vault are encrypted with AES-256-GCM, and the operating system holds the key. If you remove the app or its data, the vault is lost too.'),
               style: TextStyle(height: 1.55),
             ),
           ),
           _Section(
-            title: 'Tentang',
+            title: tr('Tentang', 'About'),
             child: Row(children: [
               Container(
                 padding: const EdgeInsets.all(6),
@@ -79,7 +101,7 @@ class SettingsPage extends ConsumerWidget {
                     context: context,
                     applicationName: 'DocNalar',
                     applicationVersion: '0.3.0'),
-                child: const Text('Lisensi'),
+                child: Text(tr('Lisensi', 'Licences')),
               ),
             ]),
           ),

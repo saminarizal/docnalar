@@ -3,11 +3,12 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import '../../core/l10n.dart';
 
 class VaultCorruptedException implements Exception {
   const VaultCorruptedException();
   @override
-  String toString() => 'Data brankas rusak atau kuncinya tidak cocok.';
+  String toString() => tr('Data brankas rusak atau kuncinya tidak cocok.', 'The vault data is damaged or its key does not match.');
 }
 
 /// AES-256-GCM. Layout: "DNV1" | nonce (12) | ciphertext | tag (16).

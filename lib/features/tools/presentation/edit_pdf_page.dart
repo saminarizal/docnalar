@@ -15,6 +15,7 @@ import '../data/pdf_editor.dart';
 import '../domain/tool.dart';
 import 'tool_run_page.dart';
 import 'tools_controller.dart';
+import '../../../core/l10n.dart';
 
 enum _Pen {
   move('Geser', Icons.pan_tool_alt_outlined, 'Seret isi untuk memindahkannya. Cubit halaman untuk memperbesar.'),
@@ -24,10 +25,11 @@ enum _Pen {
   mark('Sorot', Icons.border_color_outlined, 'Seret di atas bagian yang ingin disorot.'),
   image('Gambar', Icons.add_photo_alternate_outlined, 'Ketuk tempat gambar akan diletakkan.');
 
-  const _Pen(this.label, this.icon, this.hint);
-  final String label;
+  const _Pen(this._label, this.icon, this._hint);
+  final String _label, _hint;
   final IconData icon;
-  final String hint;
+  String get label => trLabel(_label);
+  String get hint => trLabel(_hint);
 }
 
 const _colors = {
@@ -85,7 +87,7 @@ class _EditPdfPageState extends ConsumerState<EditPdfPage> {
             .pickTyped(Tool.edit.extensions, multiple: false);
         if (picked.isEmpty) return null;
         if (!DocumentOpener.isPdf(picked.first.bytes)) {
-          throw const DocumentException('Berkas ini bukan PDF.');
+          throw DocumentException(tr('Berkas ini bukan PDF.', 'This file is not a PDF.'));
         }
         final source =
             await ref.read(documentOpenerProvider).open(picked.first.bytes);
@@ -101,18 +103,18 @@ class _EditPdfPageState extends ConsumerState<EditPdfPage> {
       });
 
   Future<void> _save() => attempt(context, () async {
-        setState(() => _busy = 'Menyimpan…');
+        setState(() => _busy = tr('Menyimpan…', 'Saving…'));
         try {
           final pdf = await saveEdits(_file!.bytes, _source!, _edits,
               onProgress: (done, total) {
-            if (mounted) setState(() => _busy = 'Menyimpan $done dari $total…');
+            if (mounted) setState(() => _busy = tr('Menyimpan $done dari $total…', 'Saving $done of $total…'));
           });
           if (mounted) {
             setState(() => _output = ToolOutput(
-                exportFileName(_file!.name, 'edit'),
+                exportFileName(_file!.name, tr('edit', 'edited')),
                 pdf,
                 pdfMime,
-                'Perubahan sudah masuk ke PDF baru.'));
+                tr('Perubahan sudah masuk ke PDF baru.', 'Your changes are in the new PDF.')));
           }
         } finally {
           if (mounted) setState(() => _busy = null);
@@ -215,7 +217,7 @@ class _EditPdfPageState extends ConsumerState<EditPdfPage> {
                           _edits.values.any((e) => e.isNotEmpty)
                       ? _save
                       : null,
-                  child: const Text('Selesai'),
+                  child: Text(tr('Selesai', 'Done')),
                 ),
               ),
           ],
@@ -231,7 +233,7 @@ class _EditPdfPageState extends ConsumerState<EditPdfPage> {
                       FilledButton.icon(
                         onPressed: _open,
                         icon: const Icon(Icons.folder_open),
-                        label: const Text('Pilih berkas'),
+                        label: Text(tr('Pilih berkas', 'Choose file')),
                       ),
                     ]),
                   ),
@@ -331,7 +333,7 @@ class _EditPdfPageState extends ConsumerState<EditPdfPage> {
               ],
               Row(children: [
                 IconButton(
-                  tooltip: 'Urungkan',
+                  tooltip: tr('Urungkan', 'Undo'),
                   onPressed: _here.isEmpty
                       ? null
                       : () => _put(_here.sublist(0, _here.length - 1)),
@@ -340,14 +342,14 @@ class _EditPdfPageState extends ConsumerState<EditPdfPage> {
                 const Spacer(),
                 if (source.pageCount > 1) ...[
                   IconButton(
-                    tooltip: 'Halaman sebelumnya',
+                    tooltip: tr('Halaman sebelumnya', 'Previous page'),
                     onPressed:
                         _page > 0 ? () => setState(() => _page--) : null,
                     icon: const Icon(Icons.chevron_left),
                   ),
-                  Text('${_page + 1} dari ${source.pageCount}'),
+                  Text(tr('${_page + 1} dari ${source.pageCount}', '${_page + 1} of ${source.pageCount}')),
                   IconButton(
-                    tooltip: 'Halaman berikutnya',
+                    tooltip: tr('Halaman berikutnya', 'Next page'),
                     onPressed: _page + 1 < source.pageCount
                         ? () => setState(() => _page++)
                         : null,
@@ -370,7 +372,7 @@ class _EditPdfPageState extends ConsumerState<EditPdfPage> {
               Row(children: [
                 for (final c in _colors.entries)
                   IconButton(
-                    tooltip: c.value,
+                    tooltip: trLabel(c.value),
                     isSelected: _color == c.key,
                     onPressed: () => setState(() => _color = c.key),
                     icon: Icon(
@@ -379,7 +381,7 @@ class _EditPdfPageState extends ConsumerState<EditPdfPage> {
                   ),
                 Expanded(
                   child: Semantics(
-                    label: 'Ukuran',
+                    label: tr('Ukuran', 'Size'),
                     child: Slider(
                       value: _size,
                       onChanged: (v) => setState(() => _size = v),
@@ -413,7 +415,7 @@ class _TextDialogState extends State<_TextDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Tambah teks'),
+        title: Text(tr('Tambah teks', 'Add text')),
         content: TextField(
           controller: _text,
           autofocus: true,
@@ -424,10 +426,10 @@ class _TextDialogState extends State<_TextDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Batal')),
+              child: Text(tr('Batal', 'Cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(context, _text.text),
-              child: const Text('Tambah')),
+              child: Text(tr('Tambah', 'Add'))),
         ],
       );
 }

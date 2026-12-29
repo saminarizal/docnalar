@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../core/l10n.dart';
 import 'docx_to_pdf.dart';
 import 'pptx_to_pdf.dart';
 import 'xlsx_to_pdf.dart';
@@ -28,8 +29,11 @@ Future<OfficePdf> officeToPdf(Uint8List file, OfficeKind kind) async {
 }
 
 Future<OfficePdf> convertOffice(
-        Uint8List file, OfficeKind kind, List<ByteData> fonts) =>
-    Isolate.run(() async {
+        Uint8List file, OfficeKind kind, List<ByteData> fonts) {
+  final language = appLanguage;
+  return Isolate.run(() async {
+      // Isolates start with their own copy of the default.
+      appLanguage = language;
       final theme = pw.ThemeData.withFont(
         base: pw.Font.ttf(fonts[0]),
         bold: pw.Font.ttf(fonts[1]),
@@ -42,3 +46,4 @@ Future<OfficePdf> convertOffice(
         OfficeKind.excel => await XlsxToPdf(file, theme).convert(),
       };
     });
+}

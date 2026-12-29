@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart' as pdfrx;
 import '../../document/data/document_exporter.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
+import '../../../core/l10n.dart';
 
 /// Something added to a page. Positions and sizes are fractions of the page
 /// width and height, so the screen and the saved file match.
@@ -181,7 +182,7 @@ Future<Uint8List> saveEdits(
       if (edits[i]?.isNotEmpty ?? false) i,
   ];
   if (edited.isEmpty) {
-    throw const DocumentException('Belum ada yang ditambahkan ke dokumen.');
+    throw DocumentException(tr('Belum ada yang ditambahkan ke dokumen.', 'Nothing has been added to the document yet.'));
   }
   final flat = await const DocumentExporter().exportPdf(
     source,

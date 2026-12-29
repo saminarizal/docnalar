@@ -4,6 +4,7 @@ import '../../document/data/document_exporter.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../domain/compression_plan.dart';
+import '../../../core/l10n.dart';
 
 class CompressionResult {
   const CompressionResult(this.bytes,
@@ -47,9 +48,9 @@ class DocumentCompressor {
       final last = level == compressionLevels.length - 1;
       if (bytes.length <= targetBytes || last) {
         if (bytes.length >= original.length) {
-          throw const DocumentException(
-              'Dokumen ini sudah padat dan tidak bisa dikecilkan lagi tanpa '
-              'membuatnya sulit dibaca.');
+          throw DocumentException(
+              tr('Dokumen ini sudah padat dan tidak bisa dikecilkan lagi tanpa '
+              'membuatnya sulit dibaca.', 'This document is already compact and cannot get smaller without becoming hard to read.'));
         }
         return CompressionResult(bytes,
             isPdf: isPdf, reachedTarget: bytes.length <= targetBytes);

@@ -5,8 +5,9 @@ import '../../../app/desktop.dart';
 import '../../../app/providers.dart';
 import '../../editor/presentation/editor_page.dart' show shareOrigin, showMessage;
 import '../../tools/domain/compression_plan.dart' show formatBytes;
-import '../../watermark/domain/watermark_content.dart' show formatDateUi;
+import '../../watermark/domain/watermark_content.dart' show DocumentType, formatDateUi;
 import '../domain/vault_repository.dart';
+import '../../../core/l10n.dart';
 
 class VaultPage extends ConsumerStatefulWidget {
   const VaultPage({super.key});
@@ -19,7 +20,7 @@ class _VaultPageState extends ConsumerState<VaultPage> {
   String _query = '';
 
   bool _matches(VaultDocument d) =>
-      '${d.title} ${d.recipient} ${d.documentType} ${d.purpose}'
+      '${d.title} ${d.recipient} ${DocumentType.labelOf(d.documentType)} ${d.purpose}'
           .toLowerCase()
           .contains(_query.toLowerCase().trim());
 
@@ -34,8 +35,8 @@ class _VaultPageState extends ConsumerState<VaultPage> {
                 ? theme.textTheme.headlineMedium
                 : theme.textTheme.headlineSmall);
         final search = TextField(
-          decoration: const InputDecoration(
-            hintText: 'Cari judul atau penerima',
+          decoration: InputDecoration(
+            hintText: tr('Cari judul atau penerima', 'Search title or recipient'),
             prefixIcon: Icon(Icons.search),
             isDense: true,
           ),
@@ -74,8 +75,8 @@ class _VaultPageState extends ConsumerState<VaultPage> {
                   final shown = all.where(_matches).toList();
                   if (shown.isEmpty) {
                     return Center(
-                        child: Text('Tidak ada dokumen yang cocok dengan '
-                            '"${_query.trim()}".'));
+                        child: Text(tr('Tidak ada dokumen yang cocok dengan '
+                            '"${_query.trim()}".', 'No document matches "${_query.trim()}".')));
                   }
                   if (!wide) {
                     return ListView.separated(
@@ -133,17 +134,17 @@ class _EmptyVault extends ConsumerWidget {
                   size: 38, color: theme.colorScheme.onPrimaryContainer),
             ),
             const SizedBox(height: 20),
-            Text('Brankas masih kosong', style: theme.textTheme.titleLarge),
+            Text(tr('Brankas masih kosong', 'The vault is empty'), style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text(
-              'Hasil watermark yang Anda simpan ke brankas muncul di sini dan '
-              'dienkripsi di perangkat ini.',
+            Text(
+              tr('Hasil watermark yang Anda simpan ke brankas muncul di sini dan '
+              'dienkripsi di perangkat ini.', 'Watermarked results you save to the vault appear here, encrypted on this device.'),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
             FilledButton(
               onPressed: () => ref.read(shellTabProvider.notifier).open(0),
-              child: const Text('Lindungi dokumen'),
+              child: Text(tr('Lindungi dokumen', 'Protect a document')),
             ),
           ]),
         ),
@@ -180,9 +181,9 @@ class _VaultHeader extends StatelessWidget {
     final style = Theme.of(context).textTheme.labelLarge?.copyWith(
         color: Theme.of(context).colorScheme.onSurfaceVariant);
     return _Columns(cells: [
-      Text('Dokumen', style: style),
-      Text('Penerima', style: style),
-      Text('Masa berlaku', style: style),
+      Text(tr('Dokumen', 'Document'), style: style),
+      Text(tr('Penerima', 'Recipient'), style: style),
+      Text(tr('Masa berlaku', 'Validity'), style: style),
       const SizedBox(),
     ]);
   }
@@ -209,35 +210,35 @@ class _VaultRow extends ConsumerWidget {
             style: theme.textTheme.titleSmall),
         const SizedBox(height: 3),
         Text(
-            '${doc.documentType}, ${doc.pageCount} halaman, '
-            '${formatBytes(doc.sizeBytes)}',
+            tr('${DocumentType.labelOf(doc.documentType)}, ${doc.pageCount} halaman, '
+            '${formatBytes(doc.sizeBytes)}', '${DocumentType.labelOf(doc.documentType)}, ${plural(doc.pageCount, 'page')}, ${formatBytes(doc.sizeBytes)}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: muted),
       ]),
       Text(doc.recipient, maxLines: 2, overflow: TextOverflow.ellipsis),
       if (until == null)
-        Text('Tanpa batas', style: muted)
+        Text(tr('Tanpa batas', 'No expiry'), style: muted)
       else
         Text(
           expired
-              ? 'Habis ${formatDateUi(until)}'
-              : 'Sampai ${formatDateUi(until)}',
+              ? tr('Habis ${formatDateUi(until)}', 'Expired ${formatDateUi(until)}')
+              : tr('Sampai ${formatDateUi(until)}', 'Until ${formatDateUi(until)}'),
           style: TextStyle(
               color: expired ? scheme.error : null,
               fontWeight: expired ? FontWeight.w600 : null),
         ),
       Row(children: [
         IconButton(
-            tooltip: 'Simpan salinan',
+            tooltip: tr('Simpan salinan', 'Save a copy'),
             onPressed: () => run('save'),
             icon: const Icon(Icons.download)),
         IconButton(
-            tooltip: 'Bagikan',
+            tooltip: tr('Bagikan', 'Share'),
             onPressed: () => run('share'),
             icon: const Icon(Icons.ios_share)),
         IconButton(
-            tooltip: 'Hapus',
+            tooltip: tr('Hapus', 'Delete'),
             onPressed: () => run('delete'),
             icon: const Icon(Icons.delete_outline)),
       ]),
@@ -257,20 +258,20 @@ class _VaultTile extends ConsumerWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       title: Text(doc.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text([
-        '${doc.documentType}, ${doc.pageCount} halaman',
-        'Untuk ${doc.recipient}',
+        tr('${DocumentType.labelOf(doc.documentType)}, ${doc.pageCount} halaman', '${DocumentType.labelOf(doc.documentType)}, ${plural(doc.pageCount, 'page')}'),
+        tr('Untuk ${doc.recipient}', 'For ${doc.recipient}'),
         if (until != null)
           expired
-              ? 'Kedaluwarsa sejak ${formatDateUi(until)}'
-              : 'Berlaku hingga ${formatDateUi(until)}',
+              ? tr('Kedaluwarsa sejak ${formatDateUi(until)}', 'Expired ${formatDateUi(until)}')
+              : tr('Berlaku hingga ${formatDateUi(until)}', 'Valid until ${formatDateUi(until)}'),
       ].join('\n')),
       isThreeLine: true,
       trailing: PopupMenuButton<String>(
-        tooltip: 'Tindakan',
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'share', child: Text('Bagikan')),
-          PopupMenuItem(value: 'save', child: Text('Simpan salinan')),
-          PopupMenuItem(value: 'delete', child: Text('Hapus')),
+        tooltip: tr('Tindakan', 'Actions'),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'share', child: Text(tr('Bagikan', 'Share'))),
+          PopupMenuItem(value: 'save', child: Text(tr('Simpan salinan', 'Save a copy'))),
+          PopupMenuItem(value: 'delete', child: Text(tr('Hapus', 'Delete'))),
         ],
         onSelected: (choice) => _vaultAction(context, ref, doc, choice),
       ),
@@ -291,12 +292,12 @@ Future<void> _vaultAction(BuildContext context, WidgetRef ref,
         await files.share(doc.title, await repo.read(doc.id), origin: origin);
       case 'save':
         if (await files.saveAs(doc.title, await repo.read(doc.id))) {
-          message = 'Salinan tersimpan.';
+          message = tr('Salinan tersimpan.', 'Copy saved.');
         }
       default:
         if (await _confirmDelete(context)) {
           await vault.delete(doc.id);
-          message = 'Dokumen dihapus.';
+          message = tr('Dokumen dihapus.', 'Document deleted.');
         }
     }
   } on Object catch (e) {
@@ -309,16 +310,16 @@ Future<bool> _confirmDelete(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus dokumen ini?'),
-        content: const Text(
-            'Dokumen dihapus dari brankas dan tidak bisa dikembalikan.'),
+        title: Text(tr('Hapus dokumen ini?', 'Delete this document?')),
+        content: Text(
+            tr('Dokumen dihapus dari brankas dan tidak bisa dikembalikan.', 'It is removed from the vault and cannot be recovered.')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal')),
+              child: Text(tr('Batal', 'Cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Hapus')),
+              child: Text(tr('Hapus', 'Delete'))),
         ],
       ),
     ) ??

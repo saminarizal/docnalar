@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/presentation/watermark_painter.dart';
 import 'editor_controller.dart';
+import '../../../core/l10n.dart';
 
 final _thumbnailProvider = FutureProvider.autoDispose
     .family<ui.Image, (DocumentSource, int)>((ref, key) async {
@@ -37,7 +38,7 @@ class PageThumbnails extends ConsumerWidget {
             child: Semantics(
               button: true,
               selected: selected,
-              label: 'Halaman ${i + 1}',
+              label: tr('Halaman ${i + 1}', 'Page ${i + 1}'),
               child: InkWell(
                 onTap: () => ref.read(editorProvider.notifier).goTo(i),
                 child: Column(children: [

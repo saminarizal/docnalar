@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'desktop.dart';
+import '../core/l10n.dart';
 
 /// Dashed area with a file button. Mentions dragging only where it works.
 class DropZone extends ConsumerWidget {
@@ -37,7 +38,7 @@ class DropZone extends ConsumerWidget {
     final button = FilledButton.icon(
       onPressed: onPick,
       icon: const Icon(Icons.folder_open),
-      label: const Text('Pilih berkas'),
+      label: Text(tr('Pilih berkas', 'Choose file')),
     );
     return CustomPaint(
       painter: _DashedBorder(theme.colorScheme.outline),

@@ -7,6 +7,7 @@ import '../../document/data/document_opener.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../domain/text_layout.dart';
+import '../../../core/l10n.dart';
 
 /// Text of one page, or a picture when the page has no text layer.
 class PageContent {
@@ -40,7 +41,7 @@ Future<T> withPdf<T>(
   Future<T> Function(PdfDocument doc, DocumentSource source) work,
 ) async {
   if (!DocumentOpener.isPdf(pdf)) {
-    throw const DocumentException('Berkas ini bukan PDF.');
+    throw DocumentException(tr('Berkas ini bukan PDF.', 'This file is not a PDF.'));
   }
   final source = await const DocumentOpener().open(pdf);
   PdfDocument? doc;

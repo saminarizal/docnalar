@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../document/domain/redaction.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../../watermark/presentation/watermark_painter.dart';
+import '../../../core/l10n.dart';
 
 /// A made-up card, stamped and redacted by the same code that treats real
 /// documents. It copies no official card.
@@ -13,7 +14,7 @@ class Specimen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         image: true,
-        label: 'Contoh dokumen rekaan yang sudah diberi watermark dan disensor',
+        label: tr('Contoh dokumen rekaan yang sudah diberi watermark dan disensor', 'Made-up sample document with a watermark and a redaction'),
         child: AspectRatio(
           aspectRatio: 600 / 400,
           child: DecoratedBox(
@@ -57,9 +58,9 @@ class _SpecimenPainter extends CustomPainter {
       p.dispose();
     }
 
-    text('Kartu Anggota Contoh', 36, 28, 27,
+    text(tr('Kartu Anggota Contoh', 'Sample Member Card'), 36, 28, 27,
         weight: FontWeight.w700, font: 'Archivo');
-    text('Perpustakaan Rekaan', 36, 62, 14,
+    text(tr('Perpustakaan Rekaan', 'Made-up Library'), 36, 62, 14,
         color: muted, weight: FontWeight.w400);
     canvas.drawRect(const Rect.fromLTWH(36, 94, 528, 2),
         Paint()..color = const Color(0xFFCED5E4));
@@ -73,11 +74,11 @@ class _SpecimenPainter extends CustomPainter {
       ..drawOval(const Rect.fromLTWH(436, 236, 116, 130), person)
       ..restore();
     var y = 116.0;
-    for (final (label, value) in const [
-      ('Nomor anggota', '0000 1111 2222 3333'),
-      ('Nama', 'Nama Contoh'),
-      ('Tanggal lahir', '1 Januari 2000'),
-      ('Alamat', 'Jalan Rekaan No. 1, Kota Contoh'),
+    for (final (label, value) in [
+      (tr('Nomor anggota', 'Member number'), '0000 1111 2222 3333'),
+      (tr('Nama', 'Name'), tr('Nama Contoh', 'Sample Name')),
+      (tr('Tanggal lahir', 'Date of birth'), tr('1 Januari 2000', '1 January 2000')),
+      (tr('Alamat', 'Address'), tr('Jalan Rekaan No. 1, Kota Contoh', '1 Made-up Street, Sample City')),
     ]) {
       text(label, 36, y, 13, color: muted, weight: FontWeight.w400);
       text(value, 36, y + 18, 20);

@@ -10,6 +10,7 @@ import '../../watermark/domain/watermark_style.dart';
 import '../../watermark/presentation/watermark_painter.dart';
 import '../domain/document_source.dart';
 import '../domain/redaction.dart';
+import '../../../core/l10n.dart';
 
 /// Writes a new PDF in which every page is one flattened image.
 ///
@@ -87,7 +88,7 @@ class DocumentExporter {
     final data = await flat.toByteData(format: ui.ImageByteFormat.rawRgba);
     flat.dispose();
     if (data == null) {
-      throw DocumentException('Halaman ${index + 1} gagal diproses.');
+      throw DocumentException(tr('Halaman ${index + 1} gagal diproses.', 'Page ${index + 1} could not be processed.'));
     }
     return _encodeJpeg(data.buffer.asUint8List(), width, height, quality);
   }

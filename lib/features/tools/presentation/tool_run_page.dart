@@ -10,6 +10,7 @@ import '../domain/compression_plan.dart';
 import '../domain/tool.dart';
 import 'tools_controller.dart';
 import 'tools_page.dart' show ToolIcon, toolsTab;
+import '../../../core/l10n.dart';
 
 const _targets = [100, 200, 300, 500, 1024];
 
@@ -43,7 +44,7 @@ class ToolRunPage extends ConsumerWidget {
     final pick = OutlinedButton.icon(
       onPressed: s.isBusy ? null : choose,
       icon: Icon(tool.multiple ? Icons.add : Icons.folder_open),
-      label: Text(tool.multiple ? 'Tambah berkas' : 'Ganti berkas'),
+      label: Text(tool.multiple ? tr('Tambah berkas', 'Add files') : tr('Ganti berkas', 'Change file')),
     );
 
     return PopScope(
@@ -61,7 +62,7 @@ class ToolRunPage extends ConsumerWidget {
                     f,
               ];
               if (fitting.isEmpty) {
-                return 'Alat ini menerima ${tool.extensions.join(', ').toUpperCase()}.';
+                return tr('Alat ini menerima ${tool.extensions.join(', ').toUpperCase()}.', 'This tool accepts ${tool.extensions.join(', ').toUpperCase()}.');
               }
               await c.add(tool.multiple ? fitting : [fitting.first]);
               return null;
@@ -104,18 +105,18 @@ class ToolRunPage extends ConsumerWidget {
                     subtitle: Text([
                       formatBytes(file.bytes.length),
                       if (!tool.multiple && s.pageCount > 0)
-                        '${s.pageCount} halaman',
+                        tr('${s.pageCount} halaman', '${plural(s.pageCount, 'page')}'),
                     ].join(', ')),
                     trailing: tool.multiple
                         ? Row(mainAxisSize: MainAxisSize.min, children: [
                             IconButton(
-                              tooltip: 'Naikkan',
+                              tooltip: tr('Naikkan', 'Move up'),
                               onPressed:
                                   i == 0 || s.isBusy ? null : () => c.moveUp(i),
                               icon: const Icon(Icons.arrow_upward),
                             ),
                             IconButton(
-                              tooltip: 'Keluarkan dari daftar',
+                              tooltip: tr('Keluarkan dari daftar', 'Remove from list'),
                               onPressed: s.isBusy ? null : () => c.remove(i),
                               icon: const Icon(Icons.close),
                             ),
@@ -125,11 +126,11 @@ class ToolRunPage extends ConsumerWidget {
                 if (s.files.isEmpty)
                   DropZone(
                     onPick: s.isBusy ? null : choose,
-                    dropTitle: 'Seret berkas ke sini',
-                    title: 'Buka berkas',
+                    dropTitle: tr('Seret berkas ke sini', 'Drop files here'),
+                    title: tr('Buka berkas', 'Open a file'),
                     caption:
-                        '${tool.multiple ? 'Bisa beberapa berkas sekaligus: ' : ''}'
-                        '${tool.extensions.join(', ').toUpperCase()}',
+                        tr('${tool.multiple ? 'Bisa beberapa berkas sekaligus: ' : ''}'
+                        '${tool.extensions.join(', ').toUpperCase()}', '${tool.multiple ? 'Several files at once: ' : ''}${tool.extensions.join(', ').toUpperCase()}'),
                   )
                 else
                   Align(alignment: Alignment.centerLeft, child: pick),
@@ -149,7 +150,7 @@ class ToolRunPage extends ConsumerWidget {
                       return null;
                     }),
                     child: Text(tool == Tool.compress
-                        ? 'Kompres ke ${formatBytes(s.targetKb * 1024)}'
+                        ? tr('Kompres ke ${formatBytes(s.targetKb * 1024)}', 'Compress to ${formatBytes(s.targetKb * 1024)}')
                         : tool.action),
                   ),
                 if (s.output != null && !s.isBusy)
@@ -173,7 +174,7 @@ class ToolRunPage extends ConsumerWidget {
       case Tool.compress:
         return [
           const SizedBox(height: 20),
-          Text('Ukuran maksimal', style: heading),
+          Text(tr('Ukuran maksimal', 'Maximum size'), style: heading),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
             for (final kb in _targets)
@@ -192,8 +193,8 @@ class ToolRunPage extends ConsumerWidget {
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(5),
             ],
-            decoration: const InputDecoration(
-                labelText: 'Ukuran lain', suffixText: 'KB'),
+            decoration: InputDecoration(
+                labelText: tr('Ukuran lain', 'Other size'), suffixText: 'KB'),
             onChanged: (v) {
               final kb = int.tryParse(v) ?? 0;
               if (kb >= 20) c.setTarget(kb);
@@ -205,8 +206,8 @@ class ToolRunPage extends ConsumerWidget {
           const SizedBox(height: 12),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Pisahkan setiap halaman'),
-            subtitle: const Text('Hasilnya satu ZIP berisi banyak PDF'),
+            title: Text(tr('Pisahkan setiap halaman', 'Separate every page')),
+            subtitle: Text(tr('Hasilnya satu ZIP berisi banyak PDF', 'Gives one ZIP with many PDFs')),
             value: s.splitAll,
             onChanged: s.isBusy ? null : c.setSplitAll,
           ),
@@ -214,8 +215,8 @@ class ToolRunPage extends ConsumerWidget {
             TextFormField(
               enabled: !s.isBusy,
               initialValue: s.ranges,
-              decoration: const InputDecoration(
-                  labelText: 'Halaman yang diambil', hintText: '1-3, 5'),
+              decoration: InputDecoration(
+                  labelText: tr('Halaman yang diambil', 'Pages to take'), hintText: '1-3, 5'),
               onChanged: c.setRanges,
             ),
         ];
@@ -224,14 +225,14 @@ class ToolRunPage extends ConsumerWidget {
           const SizedBox(height: 12),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Halaman A4'),
-            subtitle: const Text('Jika mati, halaman mengikuti bentuk foto'),
+            title: Text(tr('Halaman A4', 'A4 pages')),
+            subtitle: Text(tr('Jika mati, halaman mengikuti bentuk foto', 'When off, each page follows its picture')),
             value: s.fitA4,
             onChanged: s.isBusy ? null : c.setFitA4,
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Beri tepi putih'),
+            title: Text(tr('Beri tepi putih', 'Add a white margin')),
             value: s.margin,
             onChanged: s.isBusy ? null : c.setMargin,
           ),
@@ -265,9 +266,9 @@ class OutputActions extends StatelessWidget {
           Wrap(spacing: 12, runSpacing: 12, children: [
             FilledButton.icon(
               onPressed: () => attempt(context,
-                  () async => await onSave() ? 'Berkas tersimpan.' : null),
+                  () async => await onSave() ? tr('Berkas tersimpan.', 'File saved.') : null),
               icon: const Icon(Icons.download),
-              label: const Text('Simpan'),
+              label: Text(tr('Simpan', 'Save')),
             ),
             OutlinedButton.icon(
               onPressed: () => attempt(context, () async {
@@ -275,7 +276,7 @@ class OutputActions extends StatelessWidget {
                 return null;
               }),
               icon: const Icon(Icons.ios_share),
-              label: const Text('Bagikan'),
+              label: Text(tr('Bagikan', 'Share')),
             ),
           ]),
         ],

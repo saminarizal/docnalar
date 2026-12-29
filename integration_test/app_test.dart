@@ -6,6 +6,7 @@ import 'package:docnalar/app/providers.dart';
 import 'package:docnalar/core/crypto/key_store.dart';
 import 'package:docnalar/core/database/app_database.dart';
 import 'package:docnalar/core/files/file_gateway.dart';
+import 'package:docnalar/core/l10n.dart';
 import 'package:docnalar/features/document/data/document_opener.dart';
 import 'package:docnalar/features/document/domain/redaction.dart';
 import 'package:docnalar/features/editor/presentation/editor_controller.dart';
@@ -25,6 +26,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('PDF to watermarked copy in the encrypted vault', (tester) async {
+    appLanguage = AppLanguage.id;
     await pdfrxFlutterInitialize();
     final support = await getApplicationSupportDirectory();
     final dir = await Directory(support.path)

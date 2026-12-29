@@ -6,6 +6,7 @@ import '../domain/tool.dart';
 import 'edit_pdf_page.dart';
 import 'tool_run_page.dart';
 import 'tools_controller.dart';
+import '../../../core/l10n.dart';
 
 IconData toolIcon(Tool tool) => switch (tool) {
       Tool.merge => Icons.library_add_outlined,
@@ -19,18 +20,18 @@ IconData toolIcon(Tool tool) => switch (tool) {
     };
 
 String _summary(Tool tool) => switch (tool) {
-      Tool.merge => 'Satukan beberapa PDF',
-      Tool.split => 'Ambil atau pisahkan halaman',
-      Tool.compress => 'Kecilkan sampai ukuran tertentu',
-      Tool.edit => 'Tambah teks, coretan, atau gambar',
-      Tool.pdfToWord => 'Jadi paragraf yang bisa disunting',
-      Tool.pdfToPowerPoint => 'Satu slide per halaman',
-      Tool.pdfToExcel => 'Teks ke baris dan kolom',
-      Tool.pdfToJpg => 'Satu gambar per halaman',
-      Tool.wordToPdf => 'Dari berkas DOCX',
-      Tool.powerPointToPdf => 'Dari berkas PPTX',
-      Tool.excelToPdf => 'Dari berkas XLSX',
-      Tool.jpgToPdf => 'Foto menjadi halaman',
+      Tool.merge => tr('Satukan beberapa PDF', 'Join several PDFs'),
+      Tool.split => tr('Ambil atau pisahkan halaman', 'Take out or separate pages'),
+      Tool.compress => tr('Kecilkan sampai ukuran tertentu', 'Shrink to a set size'),
+      Tool.edit => tr('Tambah teks, coretan, atau gambar', 'Add text, drawings or pictures'),
+      Tool.pdfToWord => tr('Jadi paragraf yang bisa disunting', 'Editable paragraphs'),
+      Tool.pdfToPowerPoint => tr('Satu slide per halaman', 'One slide per page'),
+      Tool.pdfToExcel => tr('Teks ke baris dan kolom', 'Text into rows and columns'),
+      Tool.pdfToJpg => tr('Satu gambar per halaman', 'One picture per page'),
+      Tool.wordToPdf => tr('Dari berkas DOCX', 'From DOCX files'),
+      Tool.powerPointToPdf => tr('Dari berkas PPTX', 'From PPTX files'),
+      Tool.excelToPdf => tr('Dari berkas XLSX', 'From XLSX files'),
+      Tool.jpgToPdf => tr('Foto menjadi halaman', 'Photos become pages'),
     };
 
 /// The ink of each group: blue, green and brown stamp pads.
@@ -115,12 +116,12 @@ class ToolsPage extends ConsumerWidget {
       return ListView(
         padding: EdgeInsets.fromLTRB(edge, wide ? 40 : 20, edge, 32),
         children: [
-          Text('Alat dokumen',
+          Text(tr('Alat dokumen', 'Document tools'),
               style: wide
                   ? theme.textTheme.headlineMedium
                   : theme.textTheme.headlineSmall),
           const SizedBox(height: 6),
-          Text('Semua alat bekerja di perangkat ini, tanpa internet.',
+          Text(tr('Semua alat bekerja di perangkat ini, tanpa internet.', 'All tools work on this device, without internet.'),
               style: theme.textTheme.bodyLarge?.copyWith(color: muted)),
           for (final group in ToolGroup.values) ...[
             SizedBox(height: wide ? 32 : 24),

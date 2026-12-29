@@ -1,3 +1,5 @@
+import '../../../core/l10n.dart';
+
 const _months = [
   'JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', //
   'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER',
@@ -7,6 +9,13 @@ String formatDateId(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
 /// For the interface; the watermark itself uses capitals.
 String formatDateUi(DateTime d) {
+  const english = [
+    'January', 'February', 'March', 'April', 'May', 'June', 'July', //
+    'August', 'September', 'October', 'November', 'December',
+  ];
+  if (appLanguage == AppLanguage.en) {
+    return '${d.day} ${english[d.month - 1]} ${d.year}';
+  }
   final m = _months[d.month - 1];
   return '${d.day} ${m[0]}${m.substring(1).toLowerCase()} ${d.year}';
 }
@@ -23,8 +32,13 @@ enum DocumentType {
   bankStatement('Rekening koran atau slip gaji'),
   other('Dokumen lain');
 
-  const DocumentType(this.label);
-  final String label;
+  const DocumentType(this._label);
+  final String _label;
+  String get label => trLabel(_label);
+
+  /// [saved] is a name, or a label from versions before 0.3.0.
+  static String labelOf(String saved) =>
+      values.asNameMap()[saved]?.label ?? trLabel(saved);
 }
 
 enum Purpose {
@@ -37,8 +51,9 @@ enum Purpose {
   travel('Perjalanan dan akomodasi', 'PERJALANAN DAN AKOMODASI'),
   custom('Tujuan lain', '');
 
-  const Purpose(this.label, this.stamp);
-  final String label;
+  const Purpose(this._label, this.stamp);
+  final String _label;
+  String get label => trLabel(_label);
   final String stamp;
 }
 

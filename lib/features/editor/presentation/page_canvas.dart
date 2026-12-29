@@ -7,6 +7,7 @@ import '../../document/domain/redaction.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../../watermark/presentation/watermark_painter.dart';
 import 'editor_controller.dart';
+import '../../../core/l10n.dart';
 
 class PageCanvas extends ConsumerStatefulWidget {
   const PageCanvas({super.key});
@@ -124,15 +125,15 @@ class _PageCanvasState extends ConsumerState<PageCanvas> {
         if (source.pageCount > 1)
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             IconButton(
-              tooltip: 'Halaman sebelumnya',
+              tooltip: tr('Halaman sebelumnya', 'Previous page'),
               onPressed: state.page > 0
                   ? () => controller.goTo(state.page - 1)
                   : null,
               icon: const Icon(Icons.chevron_left),
             ),
-            Text('${state.page + 1} dari ${source.pageCount}'),
+            Text(tr('${state.page + 1} dari ${source.pageCount}', '${state.page + 1} of ${source.pageCount}')),
             IconButton(
-              tooltip: 'Halaman berikutnya',
+              tooltip: tr('Halaman berikutnya', 'Next page'),
               onPressed: state.page + 1 < source.pageCount
                   ? () => controller.goTo(state.page + 1)
                   : null,

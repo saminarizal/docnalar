@@ -16,6 +16,7 @@ import 'editor_panel.dart';
 import 'page_canvas.dart';
 import 'page_thumbnails.dart';
 import 'specimen.dart';
+import '../../../core/l10n.dart';
 
 void showMessage(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
@@ -57,7 +58,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         await ref.read(editorProvider.notifier).open(picked);
       }
     } on Object catch (e) {
-      if (mounted) showMessage(context, 'Dokumen tidak bisa dibuka. $e');
+      if (mounted) showMessage(context, tr('Dokumen tidak bisa dibuka. $e', 'The document could not be opened. $e'));
     }
   }
 
@@ -67,10 +68,10 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       showMessage(
         context,
         switch (problems.first) {
-          ContentProblem.missingPurpose => 'Isi tujuan penggunaan dulu.',
-          ContentProblem.missingRecipient => 'Isi nama penerima dulu.',
+          ContentProblem.missingPurpose => tr('Isi tujuan penggunaan dulu.', 'Enter the purpose first.'),
+          ContentProblem.missingRecipient => tr('Isi nama penerima dulu.', 'Enter the recipient first.'),
           ContentProblem.expiryBeforeCreation =>
-            'Masa berlaku tidak boleh sebelum tanggal pembuatan.',
+            tr('Masa berlaku tidak boleh sebelum tanggal pembuatan.', 'The expiry date cannot be before the creation date.'),
         },
       );
       return;
@@ -79,7 +80,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       final message = await action(ref.read(editorProvider.notifier));
       if (message != null && mounted) showMessage(context, message);
     } on Object catch (e) {
-      if (mounted) showMessage(context, 'Dokumen gagal diproses. $e');
+      if (mounted) showMessage(context, tr('Dokumen gagal diproses. $e', 'The document could not be processed. $e'));
     }
   }
 
@@ -118,7 +119,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 
   Future<void> _save() => _finish((c) async =>
-      await c.saveToDevice() ? 'Dokumen tersimpan.' : null);
+      await c.saveToDevice() ? tr('Dokumen tersimpan.', 'Document saved.') : null);
 
   Widget _layers(EditorState state, Widget content) {
     return Stack(children: [
@@ -145,7 +146,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(children: [
         IconButton(
-          tooltip: 'Tutup dokumen',
+          tooltip: tr('Tutup dokumen', 'Close document'),
           icon: const Icon(Icons.close),
           onPressed: controller.close,
         ),
@@ -157,15 +158,15 @@ class _EditorPageState extends ConsumerState<EditorPage> {
               style: Theme.of(context).textTheme.titleMedium),
         ),
         IconButton(
-          tooltip: 'Simpan ke brankas',
+          tooltip: tr('Simpan ke brankas', 'Save to vault'),
           icon: const Icon(Icons.lock_outline),
           onPressed: () => _finish((c) async {
             await c.saveToVault();
-            return 'Tersimpan di brankas.';
+            return tr('Tersimpan di brankas.', 'Saved to the vault.');
           }),
         ),
         IconButton(
-          tooltip: 'Bagikan',
+          tooltip: tr('Bagikan', 'Share'),
           icon: const Icon(Icons.ios_share),
           onPressed: () => _finish((c) async {
             await c.share(shareOrigin(context));
@@ -175,7 +176,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         const SizedBox(width: 4),
         FilledButton(
           onPressed: _save,
-          child: const Text('Simpan'),
+          child: Text(tr('Simpan', 'Save')),
         ),
       ]),
     );
@@ -280,26 +281,26 @@ class _Start extends StatelessWidget {
                 child: Transform.rotate(
                     angle: -.035, child: Specimen(lines: _sampleLines())),
               ),
-              Text('Lindungi dokumen sebelum dikirim',
+              Text(tr('Lindungi dokumen sebelum dikirim', 'Protect a document before you send it'),
                   style: text.headlineMedium),
               const SizedBox(height: 12),
               Text(
-                'Tandai salinan KTP, KK, atau dokumen lain dengan tujuan dan '
-                'penerimanya. Dokumen diproses di perangkat ini.',
+                tr('Tandai salinan KTP, KK, atau dokumen lain dengan tujuan dan '
+                'penerimanya. Dokumen diproses di perangkat ini.', 'Mark a copy of your ID card or another document with its purpose and recipient. It is processed on this device.'),
                 style: text.bodyLarge,
               ),
               const SizedBox(height: 28),
               FilledButton.icon(
                 onPressed: () => onPick((f) => f.pickFile()),
                 icon: const Icon(Icons.folder_open),
-                label: const Text('Pilih berkas'),
+                label: Text(tr('Pilih berkas', 'Choose file')),
               ),
               if (files.hasCamera) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () => onPick((f) => f.pickImage(camera: true)),
                   icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Ambil foto'),
+                  label: Text(tr('Ambil foto', 'Take photo')),
                 ),
               ],
               if (files.hasGallery) ...[
@@ -307,11 +308,11 @@ class _Start extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => onPick((f) => f.pickImage(camera: false)),
                   icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Pilih dari galeri'),
+                  label: Text(tr('Pilih dari galeri', 'Choose from gallery')),
                 ),
               ],
               const SizedBox(height: 16),
-              Text('PDF, JPG, PNG, atau WebP. Maksimal 100 MB, 200 halaman.',
+              Text(tr('PDF, JPG, PNG, atau WebP. Maksimal 100 MB, 200 halaman.', 'PDF, JPG, PNG or WebP. Up to 100 MB, 200 pages.'),
                   style: text.bodySmall),
             ],
           ),
@@ -345,28 +346,28 @@ class _DesktopStart extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Satu salinan untuk satu keperluan',
+                  Text(tr('Satu salinan untuk satu keperluan', 'One copy for one purpose'),
                       style: MediaQuery.sizeOf(context).width < 1200
                           ? text.headlineMedium?.copyWith(fontSize: 36)
                           : text.displaySmall),
                   const SizedBox(height: 16),
                   Text(
-                    'Cantumkan tujuan dan penerima di atas salinan KTP, KK, '
+                    tr('Cantumkan tujuan dan penerima di atas salinan KTP, KK, '
                     'atau dokumen lain, lalu tutup data yang tidak perlu '
-                    'dilihat.',
+                    'dilihat.', 'Print the purpose and recipient across a copy of your ID card or another document, then cover the details they do not need.'),
                     style: text.bodyLarge?.copyWith(
                         color: scheme.onSurfaceVariant, height: 1.55),
                   ),
                   const SizedBox(height: 28),
                   DropZone(
                     onPick: () => onPick((f) => f.pickFile()),
-                    dropTitle: 'Seret dokumen ke sini',
-                    title: 'Buka dokumen',
-                    caption: 'PDF, JPG, PNG, atau WebP hingga 100 MB',
+                    dropTitle: tr('Seret dokumen ke sini', 'Drop a document here'),
+                    title: tr('Buka dokumen', 'Open a document'),
+                    caption: tr('PDF, JPG, PNG, atau WebP hingga 100 MB', 'PDF, JPG, PNG or WebP up to 100 MB'),
                     hint: '$shortcutKey+O',
                   ),
                   const SizedBox(height: 28),
-                  Text('Hanya perlu mengubah berkas?', style: text.titleSmall),
+                  Text(tr('Hanya perlu mengubah berkas?', 'Only need to convert a file?'), style: text.titleSmall),
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final tool in more)
@@ -397,8 +398,8 @@ class _DesktopStart extends StatelessWidget {
                       angle: -.035, child: Specimen(lines: _sampleLines())),
                   const SizedBox(height: 36),
                   Text(
-                    'Contoh hasil dengan data rekaan. Nomor yang ditutup tidak '
-                    'tersisa di berkas.',
+                    tr('Contoh hasil dengan data rekaan. Nomor yang ditutup tidak '
+                    'tersisa di berkas.', 'Sample result with made-up data. The covered number is not left in the file.'),
                     textAlign: TextAlign.center,
                     style: text.bodyMedium
                         ?.copyWith(color: scheme.onPrimaryContainer),

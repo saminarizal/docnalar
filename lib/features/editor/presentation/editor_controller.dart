@@ -9,6 +9,7 @@ import '../../document/domain/document_source.dart';
 import '../../document/domain/redaction.dart';
 import '../../watermark/domain/watermark_content.dart';
 import '../../watermark/domain/watermark_style.dart';
+import '../../../core/l10n.dart';
 
 /// What a finger or mouse drag on the page does.
 enum CanvasTool { view, watermark, redact }
@@ -81,7 +82,7 @@ class EditorController extends Notifier<EditorState> {
   EditorState _blank() => EditorState(
       content: WatermarkContent(createdOn: dateOnly(DateTime.now())));
 
-  Future<void> open(PickedDocument picked) => _busy('Membuka dokumen…', () async {
+  Future<void> open(PickedDocument picked) => _busy(tr('Membuka dokumen…', 'Opening document…'), () async {
         final source =
             await ref.read(documentOpenerProvider).open(picked.bytes);
         final old = state.source;
@@ -146,7 +147,7 @@ class EditorController extends Notifier<EditorState> {
     await ref.read(vaultRepositoryProvider).save(
           pdf: pdf,
           title: exportName,
-          documentType: s.documentType.label,
+          documentType: s.documentType.name,
           purpose: s.content.purposeText,
           recipient: s.content.recipient.trim(),
           pageCount: s.source!.pageCount,
@@ -157,16 +158,16 @@ class EditorController extends Notifier<EditorState> {
 
   Future<Uint8List> _export() async {
     final s = state;
-    if (s.isBusy) throw const DocumentException('Proses lain masih berjalan.');
+    if (s.isBusy) throw DocumentException(tr('Proses lain masih berjalan.', 'Another task is still running.'));
     return _busy(
-      'Memproses dokumen…',
+      tr('Memproses dokumen…', 'Processing document…'),
       () => ref.read(documentExporterProvider).exportPdf(
             s.source!,
             lines: s.content.lines,
             style: s.style,
             redactions: s.redactions,
             onProgress: (done, total) => state =
-                state.copyWith(busyLabel: 'Memproses halaman $done dari $total…'),
+                state.copyWith(busyLabel: tr('Memproses halaman $done dari $total…', 'Processing page $done of $total…')),
           ),
     );
   }

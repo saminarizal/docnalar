@@ -5,6 +5,7 @@ import '../../../app/desktop.dart';
 import '../../watermark/domain/watermark_content.dart';
 import '../../watermark/domain/watermark_style.dart';
 import 'editor_controller.dart';
+import '../../../core/l10n.dart';
 
 const _inks = {
   0xFF1F3A8A: 'Biru',
@@ -47,10 +48,10 @@ class EditorPanel extends ConsumerWidget {
           ),
         SegmentedButton<CanvasTool>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: CanvasTool.view, label: Text('Lihat')),
-            ButtonSegment(value: CanvasTool.watermark, label: Text('Geser')),
-            ButtonSegment(value: CanvasTool.redact, label: Text('Sensor')),
+          segments: [
+            ButtonSegment(value: CanvasTool.view, label: Text(tr('Lihat', 'View'))),
+            ButtonSegment(value: CanvasTool.watermark, label: Text(tr('Geser', 'Move'))),
+            ButtonSegment(value: CanvasTool.redact, label: Text(tr('Sensor', 'Redact'))),
           ],
           selected: {state.tool},
           onSelectionChanged: (s) => c.setTool(s.first),
@@ -61,15 +62,15 @@ class EditorPanel extends ConsumerWidget {
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
             switch (state.tool) {
           CanvasTool.view => isDesktop
-              ? 'Putar roda tetikus di atas halaman untuk memperbesar.'
-              : 'Cubit halaman untuk memperbesar.',
+              ? tr('Putar roda tetikus di atas halaman untuk memperbesar.', 'Scroll the mouse wheel over the page to zoom.')
+              : tr('Cubit halaman untuk memperbesar.', 'Pinch the page to zoom.'),
           CanvasTool.watermark => isDesktop
-              ? 'Seret untuk memindahkan watermark.'
-              : 'Seret untuk memindahkan watermark. Cubit untuk mengubah '
-                  'ukuran.',
+              ? tr('Seret untuk memindahkan watermark.', 'Drag to move the watermark.')
+              : tr('Seret untuk memindahkan watermark. Cubit untuk mengubah '
+                  'ukuran.', 'Drag to move the watermark. Pinch to resize it.'),
           CanvasTool.redact =>
-            'Seret di atas bagian yang ingin ditutup. Bagian itu dihapus '
-                'permanen dari hasil.',
+            tr('Seret di atas bagian yang ingin ditutup. Bagian itu dihapus '
+                'permanen dari hasil.', 'Drag over anything you want covered. It is removed from the result for good.'),
         }),
         if (state.tool == CanvasTool.redact)
           Align(
@@ -77,17 +78,17 @@ class EditorPanel extends ConsumerWidget {
             child: TextButton.icon(
               onPressed: state.pageRedactions.isEmpty ? null : c.undoRedaction,
               icon: const Icon(Icons.undo),
-              label: const Text('Urungkan sensor terakhir'),
+              label: Text(tr('Urungkan sensor terakhir', 'Undo last redaction')),
             ),
           ),
         const Divider(height: 36),
-        Text('Isi watermark', style: heading),
+        Text(tr('Isi watermark', 'Watermark text'), style: heading),
         gap,
         DropdownButtonFormField<DocumentType>(
           initialValue: state.documentType,
           isExpanded: true,
           style: Theme.of(context).textTheme.bodyLarge,
-          decoration: const InputDecoration(labelText: 'Jenis dokumen'),
+          decoration: InputDecoration(labelText: tr('Jenis dokumen', 'Document type')),
           items: [
             for (final t in DocumentType.values)
               DropdownMenuItem(value: t, child: Text(t.label)),
@@ -99,7 +100,7 @@ class EditorPanel extends ConsumerWidget {
           initialValue: content.purpose,
           isExpanded: true,
           style: Theme.of(context).textTheme.bodyLarge,
-          decoration: const InputDecoration(labelText: 'Tujuan penggunaan'),
+          decoration: InputDecoration(labelText: tr('Tujuan penggunaan', 'Purpose')),
           items: [
             for (final p in Purpose.values)
               DropdownMenuItem(value: p, child: Text(p.label)),
@@ -111,7 +112,7 @@ class EditorPanel extends ConsumerWidget {
           TextFormField(
             initialValue: content.customPurpose,
             maxLength: 60,
-            decoration: const InputDecoration(labelText: 'Tulis tujuannya'),
+            decoration: InputDecoration(labelText: tr('Tulis tujuannya', 'Describe the purpose')),
             onChanged: (v) => c.setContent(
                 ref.read(editorProvider).content.copyWith(customPurpose: v)),
           ),
@@ -120,8 +121,8 @@ class EditorPanel extends ConsumerWidget {
         TextFormField(
           initialValue: content.recipient,
           maxLength: 60,
-          decoration: const InputDecoration(
-            labelText: 'Nama penerima',
+          decoration: InputDecoration(
+            labelText: tr('Nama penerima', 'Recipient'),
             hintText: 'PT Contoh Indonesia',
           ),
           onChanged: (v) => c.setContent(
@@ -129,29 +130,29 @@ class EditorPanel extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         _DateRow(
-          label: 'Dibuat',
+          label: tr('Dibuat', 'Created'),
           value: content.createdOn,
           onPicked: (d) => c.setContent(content.copyWith(createdOn: d)),
         ),
         _DateRow(
-          label: 'Berlaku hingga',
+          label: tr('Berlaku hingga', 'Valid until'),
           value: content.validUntil,
           onPicked: (d) => c.setContent(content.copyWith(validUntil: d)),
           onClear: () => c.setContent(content.copyWith(clearValidUntil: true)),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Larang penggunaan lain'),
+          title: Text(tr('Larang penggunaan lain', 'Forbid other use')),
           value: content.forbidOtherUse,
           onChanged: (v) => c.setContent(content.copyWith(forbidOtherUse: v)),
         ),
         const Divider(height: 36),
-        Text('Tampilan', style: heading),
+        Text(tr('Tampilan', 'Appearance'), style: heading),
         const SizedBox(height: 4),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Ulangi di seluruh halaman'),
-          subtitle: const Text('Lebih sulit dipotong dari gambar'),
+          title: Text(tr('Ulangi di seluruh halaman', 'Repeat across the page')),
+          subtitle: Text(tr('Lebih sulit dipotong dari gambar', 'Harder to crop out')),
           value: style.tiled,
           onChanged: (v) => c.setStyle(style.copyWith(tiled: v)),
         ),
@@ -160,18 +161,18 @@ class EditorPanel extends ConsumerWidget {
           for (final ink in _inks.entries)
             ChoiceChip(
               avatar: CircleAvatar(backgroundColor: Color(ink.key)),
-              label: Text(ink.value),
+              label: Text(trLabel(ink.value)),
               showCheckmark: false,
               selected: style.color == ink.key,
               onSelected: (_) => c.setStyle(style.copyWith(color: ink.key)),
             ),
         ]),
         gap,
-        _SliderRow('Kepekatan', style.opacity, WatermarkStyle.minOpacity,
+        _SliderRow(tr('Kepekatan', 'Strength'), style.opacity, WatermarkStyle.minOpacity,
             WatermarkStyle.maxOpacity, (v) => c.setStyle(style.copyWith(opacity: v))),
-        _SliderRow('Ukuran', style.scale, WatermarkStyle.minScale,
+        _SliderRow(tr('Ukuran', 'Size'), style.scale, WatermarkStyle.minScale,
             WatermarkStyle.maxScale, (v) => c.setStyle(style.copyWith(scale: v))),
-        _SliderRow('Kemiringan', style.angleDegrees, -90, 90,
+        _SliderRow(tr('Kemiringan', 'Angle'), style.angleDegrees, -90, 90,
             (v) => c.setStyle(style.copyWith(angleDegrees: v))),
       ],
     );
@@ -213,10 +214,10 @@ class _DateRow extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(label),
-        subtitle: Text(value == null ? 'Tanpa batas' : formatDateUi(value!)),
+        subtitle: Text(value == null ? tr('Tanpa batas', 'No expiry') : formatDateUi(value!)),
         trailing: value != null && onClear != null
             ? IconButton(
-                tooltip: 'Hapus masa berlaku',
+                tooltip: tr('Hapus masa berlaku', 'Remove expiry date'),
                 icon: const Icon(Icons.clear),
                 onPressed: onClear,
               )

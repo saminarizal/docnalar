@@ -1,10 +1,13 @@
+import '../../../core/l10n.dart';
+
 enum ToolGroup {
   arrange('Atur PDF'),
   fromPdf('Ubah dari PDF'),
   toPdf('Ubah ke PDF');
 
-  const ToolGroup(this.label);
-  final String label;
+  const ToolGroup(this._label);
+  final String _label;
+  String get label => trLabel(_label);
 }
 
 const _images = ['jpg', 'jpeg', 'png', 'webp'];
@@ -47,15 +50,16 @@ enum Tool {
       'Setiap foto menjadi satu halaman, sesuai urutan yang Anda atur.',
       multiple: true);
 
-  const Tool(this.group, this.label, this.action, this.extensions,
-      this.description,
+  const Tool(this.group, this._label, this._action, this.extensions,
+      this._description,
       {this.multiple = false});
 
   final ToolGroup group;
-  final String label;
-  final String action;
+  final String _label, _action, _description;
+  String get label => trLabel(_label);
+  String get action => trLabel(_action);
+  String get description => trLabel(_description);
   final List<String> extensions;
-  final String description;
 
   /// Takes several files, whose order matters.
   final bool multiple;

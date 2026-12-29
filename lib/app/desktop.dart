@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/files/file_gateway.dart';
+import '../core/l10n.dart';
 
 final isDesktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
 
@@ -42,7 +43,7 @@ class FileDrop extends ConsumerStatefulWidget {
   final Future<void> Function(List<PickedDocument> files) onFiles;
   final Widget child;
   final bool enabled;
-  final String label;
+  final String? label;
 
   @override
   ConsumerState<FileDrop> createState() => _FileDropState();
@@ -90,7 +91,9 @@ class _FileDropState extends ConsumerState<FileDrop> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
-                child: Text(widget.label,
+                child: Text(
+                    widget.label ??
+                        tr('Lepaskan untuk membuka', 'Drop to open'),
                     style: Theme.of(context)
                         .textTheme
                         .headlineMedium

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../../../core/l10n.dart';
+
 /// One step on the way down in size.
 class CompressionLevel {
   const CompressionLevel(this.longEdge, this.quality);
@@ -38,5 +40,5 @@ int estimateTotal(List<int> sampleSizes, int pageCount) {
 
 String formatBytes(int bytes) {
   if (bytes < 1024 * 1024) return '${math.max(1, (bytes / 1024).ceil())} KB';
-  return '${(bytes / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', tr(',', '.'))} MB';
 }

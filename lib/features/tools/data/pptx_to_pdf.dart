@@ -9,6 +9,7 @@ import '../../document/domain/document_source.dart';
 import 'docx_to_pdf.dart' show decodeOfficeImage, formatCounter;
 import 'office_to_pdf.dart';
 import 'ooxml.dart';
+import '../../../core/l10n.dart';
 
 const _show = 'ppt/presentation.xml';
 
@@ -78,7 +79,7 @@ class PptxToPdf {
       count++;
     }
     if (count == 0) {
-      throw const DocumentException('Presentasi ini tidak memiliki slide.');
+      throw DocumentException(tr('Presentasi ini tidak memiliki slide.', 'This presentation has no slides.'));
     }
     return OfficePdf(await pdf.save(), _skipped);
   }

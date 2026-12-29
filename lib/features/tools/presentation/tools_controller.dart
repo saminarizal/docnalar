@@ -18,6 +18,7 @@ import '../domain/compression_plan.dart';
 import '../domain/page_ranges.dart';
 import '../domain/text_grid.dart';
 import '../domain/tool.dart';
+import '../../../core/l10n.dart';
 
 const pdfMime = 'application/pdf';
 const _office = 'application/vnd.openxmlformats-officedocument';
@@ -116,17 +117,17 @@ class ToolsController extends Notifier<ToolsState> {
   }
 
   Future<void> add(List<PickedDocument> picked) =>
-      _busy('Membuka berkas…', () async {
+      _busy(tr('Membuka berkas…', 'Opening file…'), () async {
         final tool = state.tool;
         final total = picked.fold(
             tool.multiple ? state.totalBytes : 0, (n, f) => n + f.bytes.length);
         if (total > 2 * maxDocumentBytes) {
-          throw const DocumentException('Ukuran semua berkas melebihi 200 MB.');
+          throw DocumentException(tr('Ukuran semua berkas melebihi 200 MB.', 'All files together are larger than 200 MB.'));
         }
         var pages = 0;
         for (final f in picked) {
           if (tool.readsPdf && !DocumentOpener.isPdf(f.bytes)) {
-            throw DocumentException('${f.name} bukan PDF.');
+            throw DocumentException(tr('${f.name} bukan PDF.', '${f.name} is not a PDF.'));
           }
           if (tool.readsPdf || tool == Tool.compress || tool == Tool.jpgToPdf) {
             final source =
@@ -142,13 +143,13 @@ class ToolsController extends Notifier<ToolsState> {
             : _with(files: picked, pageCount: pages);
       });
 
-  Future<void> run() => _busy('Memproses…', () async {
+  Future<void> run() => _busy(tr('Memproses…', 'Processing…'), () async {
         final output = await _run();
         state = _with(output: output);
       });
 
   void _progress(int done, int total) =>
-      state = _with(busyLabel: 'Memproses $done dari $total…');
+      state = _with(busyLabel: tr('Memproses $done dari $total…', 'Processing $done of $total…'));
 
   String _name(String suffix, String extension) =>
       exportFileName(state.files.first.name, suffix, extension: extension);
@@ -159,19 +160,19 @@ class ToolsController extends Notifier<ToolsState> {
     switch (state.tool) {
       case Tool.merge:
         if (files.length < 2) {
-          throw const DocumentException('Tambahkan minimal dua PDF.');
+          throw DocumentException(tr('Tambahkan minimal dua PDF.', 'Add at least two PDFs.'));
         }
-        return ToolOutput(_name('gabungan', 'pdf'), await mergePdfs(files),
-            pdfMime, '${files.length} PDF menjadi satu berkas.');
+        return ToolOutput(_name(tr('gabungan', 'merged'), 'pdf'), await mergePdfs(files),
+            pdfMime, tr('${files.length} PDF menjadi satu berkas.', '${files.length} PDFs merged into one file.'));
 
       case Tool.split when state.splitAll:
         final parts = await splitPages(bytes, onProgress: _progress);
-        return _several(parts, 'pdf', '${parts.length} berkas PDF dalam satu ZIP.');
+        return _several(parts, 'pdf', tr('${parts.length} berkas PDF dalam satu ZIP.', '${plural(parts.length, 'PDF')} in one ZIP.'));
 
       case Tool.split:
         final pages = parsePageRanges(state.ranges, state.pageCount);
-        return ToolOutput(_name('halaman pilihan', 'pdf'),
-            await extractPages(bytes, pages), pdfMime, '${pages.length} halaman diambil.');
+        return ToolOutput(_name(tr('halaman pilihan', 'selected pages'), 'pdf'),
+            await extractPages(bytes, pages), pdfMime, tr('${pages.length} halaman diambil.', '${plural(pages.length, 'page')} taken.'));
 
       case Tool.compress:
         return _compress(bytes);
@@ -188,7 +189,7 @@ class ToolsController extends Notifier<ToolsState> {
                 : DocxPage.text(p.width, p.height, p.layout()),
         ]);
         return ToolOutput(_name('Word', 'docx'), docx,
-            '$_office.wordprocessingml.document', _editable(pages, 'halaman'));
+            '$_office.wordprocessingml.document', _editable(pages, tr('halaman', 'page')));
 
       case Tool.pdfToPowerPoint:
         final pages = await readPages(bytes, onProgress: _progress);
@@ -207,30 +208,30 @@ class ToolsController extends Notifier<ToolsState> {
         final sheets = {
           for (final (i, p) in pages.indexed)
             if (!p.isPicture)
-              'Halaman ${i + 1}': p.chars != null
+              tr('Halaman ${i + 1}', 'Page ${i + 1}'): p.chars != null
                   ? buildGrid(p.chars!)
                   : [for (final l in p.plainLines!) l.split('\t')],
         };
         if (sheets.isEmpty) {
-          throw const DocumentException(
-              'PDF ini berisi gambar hasil pindai. Teksnya belum bisa dibaca '
-              'karena pengenalan teks (OCR) belum tersedia.');
+          throw DocumentException(
+              tr('PDF ini berisi gambar hasil pindai. Teksnya belum bisa dibaca '
+              'karena pengenalan teks (OCR) belum tersedia.', 'This PDF holds scanned images. Its text cannot be read yet, because text recognition (OCR) is not available.'));
         }
         final skipped = pages.length - sheets.length;
         return ToolOutput(
             _name('Excel', 'xlsx'),
             await writeXlsx(sheets),
             '$_office.spreadsheetml.sheet',
-            '${sheets.length} halaman menjadi ${sheets.length} lembar.'
-            '${skipped == 0 ? '' : ' $skipped halaman hasil pindai dilewati.'}');
+            tr('${sheets.length} halaman menjadi ${sheets.length} lembar.'
+            '${skipped == 0 ? '' : ' $skipped halaman hasil pindai dilewati.'}', '${plural(sheets.length, 'page')} converted, one sheet each.${skipped == 0 ? '' : ' Skipped ${plural(skipped, 'scanned page')}.'}'));
 
       case Tool.pdfToJpg:
         final images = await pdfToJpgs(bytes, onProgress: _progress);
         if (images.length == 1) {
-          return ToolOutput(_name('halaman 1', 'jpg'), images.first,
-              'image/jpeg', '1 halaman menjadi JPG.');
+          return ToolOutput(_name(tr('halaman 1', 'page 1'), 'jpg'), images.first,
+              'image/jpeg', tr('1 halaman menjadi JPG.', '1 page saved as JPG.'));
         }
-        return _several(images, 'jpg', '${images.length} JPG dalam satu ZIP.');
+        return _several(images, 'jpg', tr('${images.length} JPG dalam satu ZIP.', '${images.length} JPGs in one ZIP.'));
 
       case Tool.jpgToPdf:
         final pdf = await imagesToPdf(files,
@@ -238,7 +239,7 @@ class ToolsController extends Notifier<ToolsState> {
             margin: state.margin,
             onProgress: _progress);
         return ToolOutput(_name('PDF', 'pdf'), pdf, pdfMime,
-            '${files.length} gambar menjadi ${files.length} halaman.');
+            tr('${files.length} gambar menjadi ${files.length} halaman.', '${plural(files.length, 'picture')} converted, one page each.'));
 
       case Tool.wordToPdf:
         return _fromOffice(bytes, OfficeKind.word);
@@ -253,10 +254,10 @@ class ToolsController extends Notifier<ToolsState> {
       List<Uint8List> parts, String extension, String summary) async {
     final zip = await zipFiles({
       for (final (i, part) in parts.indexed)
-        _name('halaman ${'${i + 1}'.padLeft(3, '0')}', extension): part,
+        _name(tr('halaman ${'${i + 1}'.padLeft(3, '0')}', 'page ${'${i + 1}'.padLeft(3, '0')}'), extension): part,
     });
     return ToolOutput(
-        _name('per halaman', 'zip'), zip, 'application/zip', summary);
+        _name(tr('per halaman', 'by page'), 'zip'), zip, 'application/zip', summary);
   }
 
   Future<ToolOutput> _fromOffice(Uint8List bytes, OfficeKind kind) async {
@@ -266,22 +267,22 @@ class ToolsController extends Notifier<ToolsState> {
         result.bytes,
         pdfMime,
         result.skipped == 0
-            ? 'Berkas sudah menjadi PDF. Periksa tata letaknya sebelum dikirim.'
-            : 'Berkas sudah menjadi PDF. ${result.skipped} grafik atau gambar '
-                'tidak didukung dan tidak ikut.');
+            ? tr('Berkas sudah menjadi PDF. Periksa tata letaknya sebelum dikirim.', 'The file is now a PDF. Check its layout before you send it.')
+            : tr('Berkas sudah menjadi PDF. ${result.skipped} grafik atau gambar '
+                'tidak didukung dan tidak ikut.', 'The file is now a PDF. ${result.skipped} unsupported charts or pictures were left out.'));
   }
 
   String _editable(List<PageContent> pages, String unit) {
     final pictures = pages.where((p) => p.isPicture).length;
     if (pictures == 0) {
-      return '${pages.length} $unit berisi teks yang bisa disunting.';
+      return tr('${pages.length} $unit berisi teks yang bisa disunting.', '${plural(pages.length, unit)} with editable text.');
     }
     if (pictures == pages.length) {
-      return 'PDF ini berisi gambar hasil pindai. Halamannya masuk sebagai '
-          'gambar, jadi teksnya belum bisa disunting.';
+      return tr('PDF ini berisi gambar hasil pindai. Halamannya masuk sebagai '
+          'gambar, jadi teksnya belum bisa disunting.', 'This PDF holds scanned images. Its pages were added as pictures, so the text cannot be edited yet.');
     }
-    return '${pages.length - pictures} $unit bisa disunting. $pictures halaman '
-        'hasil pindai masuk sebagai gambar.';
+    return tr('${pages.length - pictures} $unit bisa disunting. $pictures halaman '
+        'hasil pindai masuk sebagai gambar.', '${plural(pages.length - pictures, unit)} editable. ${plural(pictures, 'scanned page')} added as pictures.');
   }
 
   Future<ToolOutput> _compress(Uint8List bytes) async {
@@ -302,15 +303,15 @@ class ToolsController extends Notifier<ToolsState> {
     return ToolOutput(
       result.unchanged
           ? state.files.first.name
-          : _name('kompres', result.isPdf ? 'pdf' : 'jpg'),
+          : _name(tr('kompres', 'compressed'), result.isPdf ? 'pdf' : 'jpg'),
       result.bytes,
       result.isPdf ? pdfMime : 'image/*',
       result.unchanged
-          ? 'Berkas ini sudah $before, di bawah target. Isinya tidak diubah.'
+          ? tr('Berkas ini sudah $before, di bawah target. Isinya tidak diubah.', 'This file is already $before, below the target. It was not changed.')
           : result.reachedTarget
-              ? 'Dari $before menjadi $after.'
-              : 'Dari $before menjadi $after. Ini ukuran terkecil yang masih '
-                  'terbaca, jadi target ${formatBytes(target)} tidak tercapai.',
+              ? tr('Dari $before menjadi $after.', 'From $before to $after.')
+              : tr('Dari $before menjadi $after. Ini ukuran terkecil yang masih '
+                  'terbaca, jadi target ${formatBytes(target)} tidak tercapai.', 'From $before to $after. This is the smallest readable size, so the ${formatBytes(target)} target was not reached.'),
     );
   }
 

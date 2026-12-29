@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
+import '../../core/l10n.dart';
 
 class PickedDocument {
   const PickedDocument(this.name, this.bytes);
@@ -115,6 +116,6 @@ String exportFileName(String original, String purpose,
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   final base = clean(p.basenameWithoutExtension(original));
-  final name = '${base.isEmpty ? 'Dokumen' : base} - ${clean(purpose)}';
+  final name = tr('${base.isEmpty ? 'Dokumen' : base} - ${clean(purpose)}', '${base.isEmpty ? 'Document' : base} - ${clean(purpose)}');
   return '${name.length > 100 ? name.substring(0, 100).trim() : name}.$extension';
 }

@@ -11,6 +11,7 @@ import '../../document/data/document_opener.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import 'pdf_text_reader.dart';
+import '../../../core/l10n.dart';
 
 typedef Progress = void Function(int done, int total);
 
@@ -23,19 +24,19 @@ Future<Uint8List> mergePdfs(List<(String, Uint8List)> files) async {
   try {
     for (final (name, bytes) in files) {
       if (!DocumentOpener.isPdf(bytes)) {
-        throw DocumentException('$name bukan PDF.');
+        throw DocumentException(tr('$name bukan PDF.', '$name is not a PDF.'));
       }
       try {
         open.add(await PdfDocument.openData(bytes));
       } on Object {
         throw DocumentException(
-            '$name tidak bisa dibuka. Berkas mungkin rusak atau dilindungi '
-            'kata sandi.');
+            tr('$name tidak bisa dibuka. Berkas mungkin rusak atau dilindungi '
+            'kata sandi.', '$name cannot be opened. It may be damaged or password-protected.'));
       }
     }
     final pages = [for (final d in open) ...d.pages];
     if (pages.length > 1000) {
-      throw const DocumentException('Hasil gabungan melebihi 1.000 halaman.');
+      throw DocumentException(tr('Hasil gabungan melebihi 1.000 halaman.', 'The merged file would have more than 1,000 pages.'));
     }
     out.pages = pages;
     return await out.encodePdf();
@@ -96,7 +97,7 @@ Future<Uint8List> imagesToPdf(
   for (var i = 0; i < files.length; i++) {
     final (name, bytes) = files[i];
     if (DocumentOpener.isPdf(bytes)) {
-      throw DocumentException('$name sudah berupa PDF.');
+      throw DocumentException(tr('$name sudah berupa PDF.', '$name is already a PDF.'));
     }
     final source = await const DocumentOpener().open(bytes);
     final natural = source.pageSize(0);

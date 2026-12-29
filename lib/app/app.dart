@@ -12,18 +12,21 @@ import 'brand_mark.dart';
 import 'desktop.dart';
 import 'providers.dart';
 import 'theme.dart';
+import '../core/l10n.dart';
 
 class DocNalarApp extends ConsumerWidget {
   const DocNalarApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+        // A new key redraws every screen, constant ones too.
+        key: ValueKey(ref.watch(languageProvider)),
         title: 'DocNalar',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: ref.watch(themeModeProvider),
-        locale: const Locale('id'),
+        locale: Locale(ref.watch(languageProvider).name),
         supportedLocales: const [Locale('id'), Locale('en')],
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
@@ -35,8 +38,9 @@ class DocNalarApp extends ConsumerWidget {
 }
 
 class _Tab {
-  const _Tab(this.label, this.icon, this.page);
-  final String label;
+  const _Tab(this._label, this.icon, this.page);
+  final String _label;
+  String get label => trLabel(_label);
   final IconData icon;
   final Widget page;
 }
@@ -168,7 +172,7 @@ class _Sidebar extends StatelessWidget {
                       ),
                     ),
                   const Spacer(),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,7 +181,7 @@ class _Sidebar extends StatelessWidget {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Bekerja luring. Dokumen tetap di komputer ini.',
+                            tr('Bekerja luring. Dokumen tetap di komputer ini.', 'Works offline. Documents stay on this computer.'),
                             style: TextStyle(
                                 fontSize: 13,
                                 height: 1.4,

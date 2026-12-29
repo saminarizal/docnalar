@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../core/l10n.dart';
 
 abstract interface class KeyStore {
   Future<String?> read(String name);
@@ -25,8 +26,8 @@ class VaultKeyMissingException implements Exception {
   const VaultKeyMissingException();
   @override
   String toString() =>
-      'Kunci brankas tidak ditemukan di perangkat ini, sehingga dokumen '
-      'tersimpan tidak bisa dibuka.';
+      tr('Kunci brankas tidak ditemukan di perangkat ini, sehingga dokumen '
+      'tersimpan tidak bisa dibuka.', 'The vault key is missing on this device, so saved documents cannot be opened.');
 }
 
 class VaultKeyManager {

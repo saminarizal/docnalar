@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
 import '../../document/domain/document_source.dart';
+import '../../../core/l10n.dart';
 
 const xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const officeRel =
@@ -57,15 +58,15 @@ class OoxmlReader {
 
   factory OoxmlReader.open(Uint8List bytes, {required String mainPart}) {
     if (bytes.length > 8 && bytes[0] == 0xD0 && bytes[1] == 0xCF) {
-      throw const DocumentException(
-          'Berkas ini memakai format Office lama atau dilindungi kata sandi. '
-          'Simpan ulang sebagai DOCX, XLSX, atau PPTX tanpa kata sandi.');
+      throw DocumentException(
+          tr('Berkas ini memakai format Office lama atau dilindungi kata sandi. '
+          'Simpan ulang sebagai DOCX, XLSX, atau PPTX tanpa kata sandi.', 'This file uses an old Office format or has a password. Save it again as DOCX, XLSX or PPTX without a password.'));
     }
     final Archive archive;
     try {
       archive = ZipDecoder().decodeBytes(bytes);
     } on Object {
-      throw const DocumentException('Berkas Office ini rusak.');
+      throw DocumentException(tr('Berkas Office ini rusak.', 'This Office file is damaged.'));
     }
     var total = 0;
     final files = <String, ArchiveFile>{};
@@ -74,10 +75,10 @@ class OoxmlReader {
       files[f.name] = f;
     }
     if (total > _maxUnpacked) {
-      throw const DocumentException('Isi berkas ini terlalu besar.');
+      throw DocumentException(tr('Isi berkas ini terlalu besar.', 'The contents of this file are too large.'));
     }
     if (!files.containsKey(mainPart)) {
-      throw const DocumentException('Jenis berkas tidak sesuai dengan alat ini.');
+      throw DocumentException(tr('Jenis berkas tidak sesuai dengan alat ini.', 'This tool does not accept that type of file.'));
     }
     return OoxmlReader._(files);
   }

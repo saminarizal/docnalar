@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/database/app_database.dart';
 import '../core/files/file_gateway.dart';
+import '../core/l10n.dart';
 import '../features/document/data/document_exporter.dart';
 import '../features/document/data/document_opener.dart';
 import '../features/vault/domain/vault_repository.dart';
@@ -39,6 +40,22 @@ class ThemeModeController extends Notifier<ThemeMode> {
   Future<void> choose(ThemeMode mode) async {
     state = mode;
     await ref.read(databaseProvider).setPreference(_name, mode.name);
+  }
+}
+
+final languageProvider =
+    NotifierProvider<LanguageController, AppLanguage>(LanguageController.new);
+
+class LanguageController extends Notifier<AppLanguage> {
+  static const preference = 'language';
+
+  @override
+  AppLanguage build() => appLanguage;
+
+  Future<void> choose(AppLanguage language) async {
+    appLanguage = language;
+    state = language;
+    await ref.read(databaseProvider).setPreference(preference, language.name);
   }
 }
 

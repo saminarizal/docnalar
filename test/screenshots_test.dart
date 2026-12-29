@@ -9,6 +9,7 @@ import 'package:docnalar/app/providers.dart';
 import 'package:docnalar/core/crypto/key_store.dart';
 import 'package:docnalar/core/database/app_database.dart';
 import 'package:docnalar/core/files/file_gateway.dart';
+import 'package:docnalar/core/l10n.dart';
 import 'package:docnalar/features/document/domain/redaction.dart';
 import 'package:docnalar/features/editor/presentation/editor_controller.dart';
 import 'package:docnalar/features/tools/domain/tool.dart';
@@ -77,6 +78,8 @@ void main() {
   ]) {
     testWidgets('screens: $name', skip: _folder == null, (tester) async {
       debugDisableShadows = false;
+      appLanguage =
+          name.startsWith('desktop') ? AppLanguage.en : AppLanguage.id;
       await tester.runAsync(_loadFonts);
       await tester.runAsync(pdfrxInitialize);
       tester.view.physicalSize = size;
@@ -131,7 +134,7 @@ void main() {
 
       final editor = container.read(editorProvider.notifier);
       await tester.runAsync(() async {
-        await editor.open(PickedDocument('Surat kerja contoh.pdf', await _letter()));
+        await editor.open(PickedDocument(tr('Surat kerja contoh.pdf', 'Sample letter.pdf'), await _letter()));
         editor.setContent(container.read(editorProvider).content.copyWith(
             recipient: 'PT Contoh Indonesia',
             validUntil: DateTime(2027, 1, 31)));
@@ -149,13 +152,13 @@ void main() {
       await shot('6-pengaturan');
       tabs.open(1);
       await settle();
-      await tester.tap(find.text('Kompres'));
+      await tester.tap(find.text(tr('Kompres', 'Compress')));
       await shot('7-kompres');
       await tester.runAsync(() async {
         final c = container.read(toolsProvider.notifier);
-        final file = PickedDocument('Surat kerja contoh.pdf', await _letter());
+        final file = PickedDocument(tr('Surat kerja contoh.pdf', 'Sample letter.pdf'), await _letter());
         c.start(Tool.merge);
-        await c.add([file, PickedDocument('Lampiran contoh.pdf', file.bytes)]);
+        await c.add([file, PickedDocument(tr('Lampiran contoh.pdf', 'Sample attachment.pdf'), file.bytes)]);
         await c.run();
       });
       await shot('8-gabung');

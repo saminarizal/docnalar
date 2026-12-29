@@ -8,6 +8,7 @@ import 'package:xml/xml.dart';
 import '../../document/domain/document_source.dart';
 import 'office_to_pdf.dart';
 import 'ooxml.dart';
+import '../../../core/l10n.dart';
 
 const _book = 'xl/workbook.xml';
 
@@ -50,20 +51,20 @@ class XlsxToPdf {
       if (rows.isEmpty) continue;
       total += rows.length;
       if (total > _maxRows) {
-        throw const DocumentException(
-            'Buku kerja ini melebihi 10.000 baris. Bagi dulu menjadi beberapa '
-            'berkas.');
+        throw DocumentException(
+            tr('Buku kerja ini melebihi 10.000 baris. Bagi dulu menjadi beberapa '
+            'berkas.', 'This workbook has more than 10,000 rows. Split it into several files first.'));
       }
       _addSheet(pdf, s.attr('name') ?? '', rows);
       pages++;
     }
     if (pages == 0) {
-      throw const DocumentException('Berkas Excel ini tidak berisi data.');
+      throw DocumentException(tr('Berkas Excel ini tidak berisi data.', 'This Excel file has no data.'));
     }
     try {
       return OfficePdf(await pdf.save(), _skipped);
     } on Object {
-      throw const DocumentException('Ada sel yang terlalu panjang untuk satu halaman.');
+      throw DocumentException(tr('Ada sel yang terlalu panjang untuk satu halaman.', 'One of the cells is too long for a page.'));
     }
   }
 

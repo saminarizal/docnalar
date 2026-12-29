@@ -55,5 +55,9 @@ jobs:
           unzip -l dist/DocNalar-iOS-unsigned.ipa | grep -q 'Payload/Runner.app/Info.plist'
           version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' source/pubspec.yaml)
           (cd dist && sha256sum DocNalar-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # Replace an unpublished draft of the same version; published releases are never touched.
+          for old in $(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.draft and .tag_name == \"v$version\") | .id"); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$old"
+          done
           gh release create "v$version" dist/* -R "$GITHUB_REPOSITORY" --draft --prerelease --target "$SHA" \
             --title "DocNalar $version" --notes-file main/docs/release-notes.md
