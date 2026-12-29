@@ -88,11 +88,10 @@ class CompressionPlan {
   int savedPercent(SizeOption o) =>
       ((1 - o.bytes / originalBytes) * 100).round();
 
-  /// Whether a maximum size is within reach. An estimate gets some slack.
+  /// Whether a maximum size is within reach.
   bool canReach(int targetBytes) =>
       targetBytes >= originalBytes ||
-      (smallestBytes != null &&
-          targetBytes >= smallestBytes! * (exact ? 1 : .9));
+      (smallestBytes != null && targetBytes >= smallestBytes!);
 }
 
 /// Pages used to guess the size before the whole document is encoded.
