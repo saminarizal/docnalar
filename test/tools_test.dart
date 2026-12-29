@@ -122,7 +122,8 @@ void main() {
       expect(plan.exact, isFalse);
       expect(plan.recommended!.level, 2);
       final sizes = [for (final o in plan.options) o.bytes];
-      expect(sizes, orderedEquals([...sizes]..sort((a, b) => b.compareTo(a))));
+      final sorted = [...sizes]..sort((a, b) => b.compareTo(a));
+      expect(sizes, sorted);
       for (final o in [plan.recommended!, plan.options.last]) {
         final result = await compressor.compressAt(source,
             original: original, isPdf: true, level: o.level);
