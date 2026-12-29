@@ -11,6 +11,8 @@ import 'package:docnalar/core/database/app_database.dart';
 import 'package:docnalar/core/files/file_gateway.dart';
 import 'package:docnalar/features/document/domain/redaction.dart';
 import 'package:docnalar/features/editor/presentation/editor_controller.dart';
+import 'package:docnalar/features/tools/domain/tool.dart';
+import 'package:docnalar/features/tools/presentation/tools_controller.dart';
 import 'package:docnalar/features/vault/data/encrypted_vault_repository.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -149,6 +151,14 @@ void main() {
       await settle();
       await tester.tap(find.text('Kompres'));
       await shot('7-kompres');
+      await tester.runAsync(() async {
+        final c = container.read(toolsProvider.notifier);
+        final file = PickedDocument('Surat kerja contoh.pdf', await _letter());
+        c.start(Tool.merge);
+        await c.add([file, PickedDocument('Lampiran contoh.pdf', file.bytes)]);
+        await c.run();
+      });
+      await shot('8-gabung');
 
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);

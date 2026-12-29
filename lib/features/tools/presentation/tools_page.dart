@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/desktop.dart';
 import '../domain/tool.dart';
 import 'edit_pdf_page.dart';
 import 'tool_run_page.dart';
@@ -46,11 +47,54 @@ String _summary(Tool tool) => switch (tool) {
     };
 
 void openTool(BuildContext context, WidgetRef ref, Tool tool) {
+  if (ref.read(toolsProvider).isBusy) return;
   ref.read(toolsProvider.notifier).start(tool);
-  Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) =>
-        tool == Tool.edit ? const EditPdfPage() : const ToolRunPage(),
-  ));
+  ref.read(shellTabProvider.notifier).open(toolsTab);
+  toolsNavigator.currentState
+    ?..popUntil((r) => r.isFirst)
+    ..push(MaterialPageRoute<void>(
+      builder: (_) =>
+          tool == Tool.edit ? const EditPdfPage() : const ToolRunPage(),
+    ));
+}
+
+const toolsTab = 1;
+final toolsNavigator = GlobalKey<NavigatorState>();
+
+/// Keeps the sidebar or bottom bar in view while a tool is open.
+class ToolsTab extends ConsumerWidget {
+  const ToolsTab({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => NavigatorPopHandler(
+        enabled: ref.watch(shellTabProvider) == toolsTab,
+        onPopWithResult: (Object? _) => toolsNavigator.currentState?.maybePop(),
+        child: Navigator(
+          key: toolsNavigator,
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: ToolsPage())),
+        ),
+      );
+}
+
+/// Coloured tile that marks a tool.
+class ToolIcon extends StatelessWidget {
+  const ToolIcon(this.tool, {super.key, this.size = 46});
+  final Tool tool;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final (ink, pad) =
+        _groupInk(tool.group, Theme.of(context).brightness == Brightness.dark);
+    return Container(
+      width: size,
+      height: size,
+      decoration:
+          BoxDecoration(color: pad, borderRadius: BorderRadius.circular(8)),
+      child: Icon(toolIcon(tool), color: ink, size: size * .54),
+    );
+  }
 }
 
 /// All tools, grouped by what happens to the document.
@@ -109,15 +153,9 @@ class _ToolCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (ink, pad) =
+    final (_, pad) =
         _groupInk(tool.group, theme.brightness == Brightness.dark);
-    final icon = Container(
-      width: wide ? 46 : 38,
-      height: wide ? 46 : 38,
-      decoration:
-          BoxDecoration(color: pad, borderRadius: BorderRadius.circular(8)),
-      child: Icon(toolIcon(tool), color: ink, size: wide ? 25 : 21),
-    );
+    final icon = ToolIcon(tool, size: wide ? 46 : 38);
     final label = Text(tool.label,
         style: wide ? theme.textTheme.titleMedium : theme.textTheme.titleSmall);
     return Material(
@@ -132,7 +170,7 @@ class _ToolCard extends StatelessWidget {
         hoverColor: pad.withValues(alpha: .55),
         child: wide
             ? Container(
-                constraints: const BoxConstraints(minHeight: 158),
+                constraints: const BoxConstraints(minHeight: 168),
                 padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

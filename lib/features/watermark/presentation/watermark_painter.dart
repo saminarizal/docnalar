@@ -45,6 +45,8 @@ void _paintWatermark(
         text: TextSpan(
           text: lines.join('\n'),
           style: TextStyle(
+            // Bundled, so every platform prints the same watermark.
+            fontFamily: 'Archivo',
             color: color,
             fontSize: fontSize,
             height: 1.3,

@@ -5,6 +5,12 @@ const _months = [
 
 String formatDateId(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
+/// For the interface; the watermark itself uses capitals.
+String formatDateUi(DateTime d) {
+  final m = _months[d.month - 1];
+  return '${d.day} ${m[0]}${m.substring(1).toLowerCase()} ${d.year}';
+}
+
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 enum DocumentType {

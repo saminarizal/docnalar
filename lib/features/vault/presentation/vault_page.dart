@@ -5,7 +5,7 @@ import '../../../app/desktop.dart';
 import '../../../app/providers.dart';
 import '../../editor/presentation/editor_page.dart' show shareOrigin, showMessage;
 import '../../tools/domain/compression_plan.dart' show formatBytes;
-import '../../watermark/domain/watermark_content.dart' show formatDateId;
+import '../../watermark/domain/watermark_content.dart' show formatDateUi;
 import '../domain/vault_repository.dart';
 
 class VaultPage extends ConsumerStatefulWidget {
@@ -221,8 +221,8 @@ class _VaultRow extends ConsumerWidget {
       else
         Text(
           expired
-              ? 'Habis ${formatDateId(until)}'
-              : 'Sampai ${formatDateId(until)}',
+              ? 'Habis ${formatDateUi(until)}'
+              : 'Sampai ${formatDateUi(until)}',
           style: TextStyle(
               color: expired ? scheme.error : null,
               fontWeight: expired ? FontWeight.w600 : null),
@@ -261,8 +261,8 @@ class _VaultTile extends ConsumerWidget {
         'Untuk ${doc.recipient}',
         if (until != null)
           expired
-              ? 'Kedaluwarsa sejak ${formatDateId(until)}'
-              : 'Berlaku hingga ${formatDateId(until)}',
+              ? 'Kedaluwarsa sejak ${formatDateUi(until)}'
+              : 'Berlaku hingga ${formatDateUi(until)}',
       ].join('\n')),
       isThreeLine: true,
       trailing: PopupMenuButton<String>(

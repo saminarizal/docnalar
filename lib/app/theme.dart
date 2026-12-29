@@ -22,6 +22,8 @@ ThemeData buildTheme(Brightness brightness) {
     onPrimary: pick(0xFFFFFFFF, 0xFF0B1A4A),
     primaryContainer: pick(0xFFE2E8F8, 0xFF25325A),
     onPrimaryContainer: pick(0xFF14265E, 0xFFDCE4FF),
+    secondaryContainer: pick(0xFFDCE4F8, 0xFF2A3860),
+    onSecondaryContainer: pick(0xFF14265E, 0xFFDCE4FF),
     surface: pick(0xFFF5F6FA, 0xFF10141F),
     onSurface: pick(0xFF141B2E, 0xFFEDF0F8),
     onSurfaceVariant: pick(0xFF4B556E, 0xFFB3BCD0),
@@ -68,7 +70,8 @@ ThemeData buildTheme(Brightness brightness) {
           fontWeight: w,
           height: 1.12,
           letterSpacing: 0);
-  final t = base.textTheme;
+  // Public Sans is drawn wide enough without Material's extra spacing.
+  final t = base.textTheme.apply(letterSpacingFactor: 0);
   return base.copyWith(
     textTheme: t.copyWith(
       displaySmall: head(t.displaySmall, 46)?.copyWith(height: 1.02),

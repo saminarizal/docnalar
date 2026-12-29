@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/desktop.dart';
+import '../../../app/drop_zone.dart';
 import '../../editor/presentation/editor_page.dart'
     show shareOrigin, showMessage;
 import '../domain/compression_plan.dart';
 import '../domain/tool.dart';
 import 'tools_controller.dart';
+import 'tools_page.dart' show ToolIcon, toolsTab;
 
 const _targets = [100, 200, 300, 500, 1024];
 
@@ -33,28 +35,24 @@ class ToolRunPage extends ConsumerWidget {
     final ready = s.files.isNotEmpty && !s.isBusy && s.output == null;
     const gap = SizedBox(height: 20);
 
+    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    void choose() => attempt(context, () async {
+          await c.pick();
+          return null;
+        });
     final pick = OutlinedButton.icon(
-      onPressed: s.isBusy
-          ? null
-          : () => attempt(context, () async {
-                await c.pick();
-                return null;
-              }),
+      onPressed: s.isBusy ? null : choose,
       icon: Icon(tool.multiple ? Icons.add : Icons.folder_open),
-      label: Text(s.files.isEmpty
-          ? 'Pilih berkas'
-          : tool.multiple
-              ? 'Tambah berkas'
-              : 'Ganti berkas'),
+      label: Text(tool.multiple ? 'Tambah berkas' : 'Ganti berkas'),
     );
 
     return PopScope(
       canPop: !s.isBusy,
       child: Scaffold(
-        appBar: AppBar(title: Text(tool.label)),
+        appBar: AppBar(title: wide ? null : Text(tool.label)),
         body: SafeArea(
           child: FileDrop(
-            enabled: !s.isBusy,
+            enabled: !s.isBusy && ref.watch(shellTabProvider) == toolsTab,
             onFiles: (files) => attempt(context, () async {
               final fitting = [
                 for (final f in files)
@@ -69,11 +67,33 @@ class ToolRunPage extends ConsumerWidget {
               return null;
             }),
             child: Align(
-            alignment: Alignment.topCenter,
+            alignment: wide ? Alignment.topLeft : Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: ListView(padding: const EdgeInsets.all(20), children: [
-                Text(tool.description),
+              constraints: BoxConstraints(maxWidth: wide ? 816 : 640),
+              child: ListView(
+                  padding: wide
+                      ? const EdgeInsets.fromLTRB(48, 8, 48, 32)
+                      : const EdgeInsets.all(20),
+                  children: [
+                if (wide)
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    ToolIcon(tool, size: 56),
+                    const SizedBox(width: 18),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(tool.label,
+                              style: Theme.of(context).textTheme.headlineMedium),
+                          const SizedBox(height: 6),
+                          Text(tool.description,
+                              style: const TextStyle(height: 1.5)),
+                        ],
+                      ),
+                    ),
+                  ])
+                else
+                  Text(tool.description),
                 gap,
                 for (final (i, file) in s.files.indexed)
                   ListTile(
@@ -102,7 +122,17 @@ class ToolRunPage extends ConsumerWidget {
                           ])
                         : null,
                   ),
-                Align(alignment: Alignment.centerLeft, child: pick),
+                if (s.files.isEmpty)
+                  DropZone(
+                    onPick: s.isBusy ? null : choose,
+                    dropTitle: 'Seret berkas ke sini',
+                    title: 'Buka berkas',
+                    caption:
+                        '${tool.multiple ? 'Bisa beberapa berkas sekaligus: ' : ''}'
+                        '${tool.extensions.join(', ').toUpperCase()}',
+                  )
+                else
+                  Align(alignment: Alignment.centerLeft, child: pick),
                 if (s.files.isNotEmpty) ..._options(context, s, c),
                 gap,
                 if (s.isBusy)

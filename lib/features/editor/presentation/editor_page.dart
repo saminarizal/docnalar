@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/desktop.dart';
+import '../../../app/drop_zone.dart';
 import '../../../app/providers.dart';
 import '../../../core/files/file_gateway.dart';
 import '../../tools/domain/tool.dart';
@@ -242,6 +243,15 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 }
 
+List<String> _sampleLines() {
+  final today = dateOnly(DateTime.now());
+  return WatermarkContent(
+    createdOn: today,
+    recipient: 'PT Contoh Indonesia',
+    validUntil: today.add(const Duration(days: 7)),
+  ).lines;
+}
+
 class _Start extends StatelessWidget {
   const _Start({required this.onPick, required this.files});
 
@@ -265,6 +275,11 @@ class _Start extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 36),
+                child: Transform.rotate(
+                    angle: -.035, child: Specimen(lines: _sampleLines())),
+              ),
               Text('Lindungi dokumen sebelum dikirim',
                   style: text.headlineMedium),
               const SizedBox(height: 12),
@@ -317,12 +332,6 @@ class _DesktopStart extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final scheme = theme.colorScheme;
-    final today = dateOnly(DateTime.now());
-    final sample = WatermarkContent(
-      createdOn: today,
-      recipient: 'PT Contoh Indonesia',
-      validUntil: today.add(const Duration(days: 7)),
-    );
     const more = [Tool.compress, Tool.merge, Tool.pdfToWord, Tool.wordToPdf];
 
     return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -337,7 +346,9 @@ class _DesktopStart extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Satu salinan untuk satu keperluan',
-                      style: text.displaySmall),
+                      style: MediaQuery.sizeOf(context).width < 1200
+                          ? text.headlineMedium?.copyWith(fontSize: 36)
+                          : text.displaySmall),
                   const SizedBox(height: 16),
                   Text(
                     'Cantumkan tujuan dan penerima di atas salinan KTP, KK, '
@@ -347,7 +358,13 @@ class _DesktopStart extends StatelessWidget {
                         color: scheme.onSurfaceVariant, height: 1.55),
                   ),
                   const SizedBox(height: 28),
-                  _DropZone(onPick: () => onPick((f) => f.pickFile())),
+                  DropZone(
+                    onPick: () => onPick((f) => f.pickFile()),
+                    dropTitle: 'Seret dokumen ke sini',
+                    title: 'Buka dokumen',
+                    caption: 'PDF, JPG, PNG, atau WebP hingga 100 MB',
+                    hint: '$shortcutKey+O',
+                  ),
                   const SizedBox(height: 28),
                   Text('Hanya perlu mengubah berkas?', style: text.titleSmall),
                   const SizedBox(height: 10),
@@ -377,7 +394,7 @@ class _DesktopStart extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 620),
                 child: Column(children: [
                   Transform.rotate(
-                      angle: -.035, child: Specimen(lines: sample.lines)),
+                      angle: -.035, child: Specimen(lines: _sampleLines())),
                   const SizedBox(height: 36),
                   Text(
                     'Contoh hasil dengan data rekaan. Nomor yang ditutup tidak '
@@ -394,69 +411,4 @@ class _DesktopStart extends StatelessWidget {
       ),
     ]);
   }
-}
-
-class _DropZone extends ConsumerWidget {
-  const _DropZone({required this.onPick});
-  final VoidCallback onPick;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final drop = ref.watch(dropSupportedProvider);
-    return CustomPaint(
-      painter: _DashedBorder(theme.colorScheme.outline),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Row(children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(drop ? 'Seret dokumen ke sini' : 'Buka dokumen',
-                    style: theme.textTheme.titleLarge),
-                const SizedBox(height: 6),
-                Text('PDF, JPG, PNG, atau WebP. Maksimal 100 MB.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 20),
-          Tooltip(
-            message: '$shortcutKey+O',
-            child: FilledButton.icon(
-              onPressed: onPick,
-              icon: const Icon(Icons.folder_open),
-              label: const Text('Pilih berkas'),
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final outline = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(1), const Radius.circular(12)));
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    for (final part in outline.computeMetrics()) {
-      for (var d = 0.0; d < part.length; d += 13) {
-        canvas.drawPath(part.extractPath(d, d + 7), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/editor/presentation/editor_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/tools/presentation/tools_controller.dart';
 import '../features/tools/presentation/tools_page.dart';
 import '../features/vault/presentation/vault_page.dart';
 import 'brand_mark.dart';
@@ -42,7 +43,7 @@ class _Tab {
 
 const _tabs = [
   _Tab('Lindungi', Icons.approval_outlined, EditorPage()),
-  _Tab('Alat', Icons.build_outlined, ToolsPage()),
+  _Tab('Alat', Icons.build_outlined, ToolsTab()),
   _Tab('Brankas', Icons.lock_outline, VaultPage()),
   _Tab('Pengaturan', Icons.tune, SettingsPage()),
 ];
@@ -55,7 +56,14 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final index = ref.watch(shellTabProvider);
-    final select = ref.read(shellTabProvider.notifier).open;
+    void select(int tab) {
+      // Choosing the open tab again returns to its list of tools.
+      if (tab == index && tab == toolsTab && !ref.read(toolsProvider).isBusy) {
+        toolsNavigator.currentState?.popUntil((r) => r.isFirst);
+      }
+      ref.read(shellTabProvider.notifier).open(tab);
+    }
+
     final body = SafeArea(
       child: IndexedStack(
           index: index, children: [for (final t in _tabs) t.page]),
@@ -138,12 +146,14 @@ class _Sidebar extends StatelessWidget {
                     child: Row(children: [
                       BrandMark(size: 40),
                       SizedBox(width: 8),
-                      Text('DocNalar',
+                      Expanded(child: Text('DocNalar',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontFamily: 'Archivo',
                               fontSize: 24,
                               fontWeight: FontWeight.w700,
-                              color: BrandInk.onDeep)),
+                              color: BrandInk.onDeep))),
                     ]),
                   ),
                   const SizedBox(height: 32),
@@ -218,6 +228,8 @@ class _SidebarItem extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(tab.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: 15,
                         fontWeight:

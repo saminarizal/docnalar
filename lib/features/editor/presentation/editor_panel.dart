@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/desktop.dart';
 import '../../watermark/domain/watermark_content.dart';
 import '../../watermark/domain/watermark_style.dart';
 import 'editor_controller.dart';
@@ -59,9 +60,13 @@ class EditorPanel extends ConsumerWidget {
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
             switch (state.tool) {
-          CanvasTool.view => 'Cubit halaman untuk memperbesar.',
-          CanvasTool.watermark =>
-            'Seret untuk memindahkan watermark. Cubit untuk mengubah ukuran.',
+          CanvasTool.view => isDesktop
+              ? 'Putar roda tetikus di atas halaman untuk memperbesar.'
+              : 'Cubit halaman untuk memperbesar.',
+          CanvasTool.watermark => isDesktop
+              ? 'Seret untuk memindahkan watermark.'
+              : 'Seret untuk memindahkan watermark. Cubit untuk mengubah '
+                  'ukuran.',
           CanvasTool.redact =>
             'Seret di atas bagian yang ingin ditutup. Bagian itu dihapus '
                 'permanen dari hasil.',
@@ -81,6 +86,7 @@ class EditorPanel extends ConsumerWidget {
         DropdownButtonFormField<DocumentType>(
           initialValue: state.documentType,
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           decoration: const InputDecoration(labelText: 'Jenis dokumen'),
           items: [
             for (final t in DocumentType.values)
@@ -92,6 +98,7 @@ class EditorPanel extends ConsumerWidget {
         DropdownButtonFormField<Purpose>(
           initialValue: content.purpose,
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           decoration: const InputDecoration(labelText: 'Tujuan penggunaan'),
           items: [
             for (final p in Purpose.values)
@@ -206,7 +213,7 @@ class _DateRow extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(label),
-        subtitle: Text(value == null ? 'Tanpa batas' : formatDateId(value!)),
+        subtitle: Text(value == null ? 'Tanpa batas' : formatDateUi(value!)),
         trailing: value != null && onClear != null
             ? IconButton(
                 tooltip: 'Hapus masa berlaku',
