@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/desktop.dart';
 import '../../editor/presentation/editor_page.dart'
     show shareOrigin, showMessage;
 import '../domain/compression_plan.dart';
@@ -52,7 +53,22 @@ class ToolRunPage extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(title: Text(tool.label)),
         body: SafeArea(
-          child: Align(
+          child: FileDrop(
+            enabled: !s.isBusy,
+            onFiles: (files) => attempt(context, () async {
+              final fitting = [
+                for (final f in files)
+                  if (tool.extensions
+                      .contains(f.name.split('.').last.toLowerCase()))
+                    f,
+              ];
+              if (fitting.isEmpty) {
+                return 'Alat ini menerima ${tool.extensions.join(', ').toUpperCase()}.';
+              }
+              await c.add(tool.multiple ? fitting : [fitting.first]);
+              return null;
+            }),
+            child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
@@ -114,7 +130,7 @@ class ToolRunPage extends ConsumerWidget {
                   ),
               ]),
             ),
-          ),
+          )),
         ),
       ),
     );

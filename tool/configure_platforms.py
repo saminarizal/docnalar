@@ -87,6 +87,7 @@ for source in icons.rglob("*"):
 main_cpp = root / "windows/runner/main.cpp"
 text = main_cpp.read_text(encoding="utf-8")
 if 'L"DocNalar"' not in text:
+    text = sub(text, r"size\(1280, 720\)", "size(1360, 860)", "window size")
     text = sub(text, r'L"docnalar"', 'L"DocNalar"', "window title")
     main_cpp.write_text(text, encoding="utf-8")
 print("Platform settings applied.")

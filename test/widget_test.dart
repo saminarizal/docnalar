@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:docnalar/app/app.dart';
+import 'package:docnalar/app/desktop.dart';
 import 'package:docnalar/app/providers.dart';
 import 'package:docnalar/core/crypto/key_store.dart';
 import 'package:docnalar/core/database/app_database.dart';
@@ -37,6 +38,7 @@ void main() {
           fileGatewayProvider.overrideWithValue(files),
           vaultRepositoryProvider.overrideWithValue(EncryptedVaultRepository(
               db, VaultKeyManager(MemoryKeyStore()), Directory.systemTemp)),
+          dropSupportedProvider.overrideWithValue(false),
         ],
         child: const DocNalarApp(),
       ));

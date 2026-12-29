@@ -81,11 +81,21 @@ class _PageCanvasState extends ConsumerState<PageCanvas> {
               scaleEnabled: !editing,
               maxScale: 6,
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(28),
                 child: Center(
                   child: AspectRatio(
                     aspectRatio: img.width / img.height,
-                    child: LayoutBuilder(builder: (context, box) {
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        boxShadow: [
+                          BoxShadow(
+                              color: Color(0x2E101A3C),
+                              blurRadius: 24,
+                              offset: Offset(0, 8)),
+                        ],
+                      ),
+                      child: LayoutBuilder(builder: (context, box) {
                       final size = box.biggest;
                       final page = CustomPaint(
                         foregroundPainter: OverlayPainter(
@@ -104,7 +114,7 @@ class _PageCanvasState extends ConsumerState<PageCanvas> {
                         onScaleEnd: _onEnd,
                         child: page,
                       );
-                    }),
+                    })),
                   ),
                 ),
               ),

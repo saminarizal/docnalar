@@ -1,14 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/desktop.dart';
 import '../../../app/providers.dart';
 import '../../../core/files/file_gateway.dart';
+import '../../tools/domain/tool.dart';
+import '../../tools/presentation/tools_page.dart' show openTool;
 import '../../watermark/domain/watermark_content.dart';
 import 'editor_controller.dart';
 import 'editor_panel.dart';
 import 'page_canvas.dart';
+import 'page_thumbnails.dart';
+import 'specimen.dart';
 
 void showMessage(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
@@ -28,6 +34,14 @@ class EditorPage extends ConsumerStatefulWidget {
 }
 
 class _EditorPageState extends ConsumerState<EditorPage> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -74,6 +88,38 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     final content = state.source == null
         ? _Start(onPick: _pick, files: ref.watch(fileGatewayProvider))
         : _workspace(state);
+    final active = ref.watch(shellTabProvider) == 0;
+    // Shortcuts need the focus back after a visit to another page.
+    ref.listen(shellTabProvider, (_, tab) {
+      if (tab == 0) _focus.requestFocus();
+    });
+    void whenActive(void Function() action) {
+      if (active && !ref.read(editorProvider).isBusy) action();
+    }
+
+    return CallbackShortcuts(
+      bindings: {
+        shortcut(LogicalKeyboardKey.keyO): () =>
+            whenActive(() => _pick((f) => f.pickFile())),
+        if (state.source != null)
+          shortcut(LogicalKeyboardKey.keyS): () => whenActive(_save),
+      },
+      child: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        child: FileDrop(
+          enabled: active && !state.isBusy,
+          onFiles: (files) => _pick((_) async => files.first),
+          child: _layers(state, content),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _save() => _finish((c) async =>
+      await c.saveToDevice() ? 'Dokumen tersimpan.' : null);
+
+  Widget _layers(EditorState state, Widget content) {
     return Stack(children: [
       content,
       if (state.isBusy)
@@ -102,6 +148,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
           icon: const Icon(Icons.close),
           onPressed: controller.close,
         ),
+        const SizedBox(width: 4),
         Expanded(
           child: Text(state.fileName,
               maxLines: 1,
@@ -126,13 +173,13 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         ),
         const SizedBox(width: 4),
         FilledButton(
-          onPressed: () => _finish((c) async =>
-              await c.saveToDevice() ? 'Dokumen tersimpan.' : null),
+          onPressed: _save,
           child: const Text('Simpan'),
         ),
       ]),
     );
     const canvas = PageCanvas();
+    final pages = state.source!.pageCount;
 
     return LayoutBuilder(builder: (context, box) {
       if (box.maxWidth < 600) {
@@ -164,16 +211,29 @@ class _EditorPageState extends ConsumerState<EditorPage> {
           ),
         ]);
       }
+      final wide = box.maxWidth >= 860;
       return Column(children: [
-        bar,
-        const Divider(height: 1),
+        ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6), child: bar),
+        ),
+        const Divider(),
         Expanded(
           child: Row(children: [
+            if (wide && pages > 1) ...[
+              const SizedBox(width: 148, child: PageThumbnails()),
+              const VerticalDivider(width: 1),
+            ],
             const Expanded(child: canvas),
             const VerticalDivider(width: 1),
             SizedBox(
-              width: box.maxWidth < 900 ? 300 : 360,
-              child: const EditorPanel(),
+              width: wide ? 360 : 300,
+              child: ColoredBox(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                child: const Material(
+                    type: MaterialType.transparency, child: EditorPanel()),
+              ),
             ),
           ]),
         ),
@@ -190,7 +250,12 @@ class _Start extends StatelessWidget {
   final FileGateway files;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+      builder: (context, box) => box.maxWidth >= 760 && box.maxHeight >= 520
+          ? _DesktopStart(onPick: onPick)
+          : _narrow(context));
+
+  Widget _narrow(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Center(
       child: SingleChildScrollView(
@@ -201,8 +266,7 @@ class _Start extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('Lindungi dokumen sebelum dikirim',
-                  style: text.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)),
+                  style: text.headlineMedium),
               const SizedBox(height: 12),
               Text(
                 'Tandai salinan KTP, KK, atau dokumen lain dengan tujuan dan '
@@ -240,4 +304,159 @@ class _Start extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Left: what to do. Right: what it looks like when it is done.
+class _DesktopStart extends StatelessWidget {
+  const _DesktopStart({required this.onPick});
+  final Future<void> Function(
+      Future<PickedDocument?> Function(FileGateway)) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final scheme = theme.colorScheme;
+    final today = dateOnly(DateTime.now());
+    final sample = WatermarkContent(
+      createdOn: today,
+      recipient: 'PT Contoh Indonesia',
+      validUntil: today.add(const Duration(days: 7)),
+    );
+    const more = [Tool.compress, Tool.merge, Tool.pdfToWord, Tool.wordToPdf];
+
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(
+        flex: 11,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Satu salinan untuk satu keperluan',
+                      style: text.displaySmall),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Cantumkan tujuan dan penerima di atas salinan KTP, KK, '
+                    'atau dokumen lain, lalu tutup data yang tidak perlu '
+                    'dilihat.',
+                    style: text.bodyLarge?.copyWith(
+                        color: scheme.onSurfaceVariant, height: 1.55),
+                  ),
+                  const SizedBox(height: 28),
+                  _DropZone(onPick: () => onPick((f) => f.pickFile())),
+                  const SizedBox(height: 28),
+                  Text('Hanya perlu mengubah berkas?', style: text.titleSmall),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final tool in more)
+                      Consumer(
+                        builder: (context, ref, _) => ActionChip(
+                          label: Text(tool.label),
+                          onPressed: () => openTool(context, ref, tool),
+                        ),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      Expanded(
+        flex: 10,
+        child: ColoredBox(
+          color: scheme.primaryContainer,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(40),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: Column(children: [
+                  Transform.rotate(
+                      angle: -.035, child: Specimen(lines: sample.lines)),
+                  const SizedBox(height: 36),
+                  Text(
+                    'Contoh hasil dengan data rekaan. Nomor yang ditutup tidak '
+                    'tersisa di berkas.',
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium
+                        ?.copyWith(color: scheme.onPrimaryContainer),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _DropZone extends ConsumerWidget {
+  const _DropZone({required this.onPick});
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final drop = ref.watch(dropSupportedProvider);
+    return CustomPaint(
+      painter: _DashedBorder(theme.colorScheme.outline),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(drop ? 'Seret dokumen ke sini' : 'Buka dokumen',
+                    style: theme.textTheme.titleLarge),
+                const SizedBox(height: 6),
+                Text('PDF, JPG, PNG, atau WebP. Maksimal 100 MB.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 20),
+          Tooltip(
+            message: '$shortcutKey+O',
+            child: FilledButton.icon(
+              onPressed: onPick,
+              icon: const Icon(Icons.folder_open),
+              label: const Text('Pilih berkas'),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _DashedBorder extends CustomPainter {
+  const _DashedBorder(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outline = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(1), const Radius.circular(12)));
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    for (final part in outline.computeMetrics()) {
+      for (var d = 0.0; d < part.length; d += 13) {
+        canvas.drawPath(part.extractPath(d, d + 7), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }

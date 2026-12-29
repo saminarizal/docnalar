@@ -26,6 +26,8 @@ class EditorPanel extends ConsumerWidget {
     final style = state.style;
     const gap = SizedBox(height: 16);
 
+    final heading = Theme.of(context).textTheme.titleMedium;
+
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -53,7 +55,10 @@ class EditorPanel extends ConsumerWidget {
           onSelectionChanged: (s) => c.setTool(s.first),
         ),
         const SizedBox(height: 8),
-        Text(switch (state.tool) {
+        Text(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
+            switch (state.tool) {
           CanvasTool.view => 'Cubit halaman untuk memperbesar.',
           CanvasTool.watermark =>
             'Seret untuk memindahkan watermark. Cubit untuk mengubah ukuran.',
@@ -70,7 +75,9 @@ class EditorPanel extends ConsumerWidget {
               label: const Text('Urungkan sensor terakhir'),
             ),
           ),
-        const SizedBox(height: 20),
+        const Divider(height: 36),
+        Text('Isi watermark', style: heading),
+        gap,
         DropdownButtonFormField<DocumentType>(
           initialValue: state.documentType,
           isExpanded: true,
@@ -131,7 +138,9 @@ class EditorPanel extends ConsumerWidget {
           value: content.forbidOtherUse,
           onChanged: (v) => c.setContent(content.copyWith(forbidOtherUse: v)),
         ),
-        const Divider(height: 32),
+        const Divider(height: 36),
+        Text('Tampilan', style: heading),
+        const SizedBox(height: 4),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Ulangi di seluruh halaman'),
