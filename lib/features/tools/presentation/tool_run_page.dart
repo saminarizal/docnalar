@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/desktop.dart';
@@ -171,7 +170,6 @@ class ToolRunPage extends ConsumerWidget {
 
   List<Widget> _options(
       BuildContext context, ToolsState s, ToolsController c) {
-    final heading = Theme.of(context).textTheme.titleMedium;
     switch (s.tool) {
       case Tool.compress:
         return [CompressOptions(state: s, controller: c)];
