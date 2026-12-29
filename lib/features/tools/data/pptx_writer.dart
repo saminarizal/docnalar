@@ -3,16 +3,22 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../domain/text_layout.dart';
-import 'docx_writer.dart' show fontSizePerBoxHeight;
+import 'docx_writer.dart' show ascent, lineHeight;
+import 'font_fit.dart';
 import 'ooxml.dart';
+import 'pdf_page_reader.dart' show PageArt;
 
 class PptxSlide {
-  const PptxSlide(this.width, this.height, {this.blocks = const [], this.jpeg});
+  const PptxSlide(this.width, this.height, 
+      {this.blocks = const [], this.jpeg, this.art});
 
   /// Page size in points.
   final double width, height;
   final List<TextBlock> blocks;
   final Uint8List? jpeg;
+
+  /// Everything but the text, behind the text boxes.
+  final PageArt? art;
 }
 
 Future<Uint8List> writePptx(List<PptxSlide> slides) =>
@@ -33,6 +39,7 @@ Uint8List buildPptx(List<PptxSlide> slides) {
   final width = slides.first.width.clamp(72.0, 4032.0);
   final height = slides.first.height.clamp(72.0, 4032.0);
 
+  final fit = FontFit();
   for (var i = 0; i < slides.length; i++) {
     final slide = slides[i];
     final f = math.min(width / slide.width, height / slide.height);
@@ -46,8 +53,17 @@ Uint8List buildPptx(List<PptxSlide> slides) {
           '<p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
           '<p:spPr>${_frame(dx, 0, slide.width * f, slide.height * f)}</p:spPr></p:pic>');
     }
+    final art = slide.art;
+    final artFile = 'art$i.${art?.isPng ?? true ? 'png' : 'jpg'}';
+    if (art != null) {
+      out.binary('ppt/media/$artFile', art.bytes);
+      shapes.write('<p:pic><p:nvPicPr><p:cNvPr id="3" name="Gambar ${i + 1}"/>'
+          '<p:cNvPicPr/><p:nvPr/></p:nvPicPr>'
+          '<p:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+          '<p:spPr>${_frame(dx + art.left * f, art.top * f, art.width * f, art.height * f)}</p:spPr></p:pic>');
+    }
     for (var b = 0; b < slide.blocks.length; b++) {
-      shapes.write(_textBox(slide.blocks[b], b + 2, f, dx));
+      shapes.write(_textBox(slide.blocks[b], b + 4, f, dx, fit));
     }
     out
       ..xml('ppt/slides/slide${i + 1}.xml',
@@ -56,6 +72,7 @@ Uint8List buildPptx(List<PptxSlide> slides) {
       ..relationships('ppt/slides/_rels/slide${i + 1}.xml.rels', {
         'rId1': ('slideLayout', '../slideLayouts/slideLayout1.xml'),
         if (jpeg != null) 'rId2': ('image', '../media/page$i.jpg'),
+        if (art != null) 'rId3': ('image', '../media/$artFile'),
       });
   }
 
@@ -107,21 +124,49 @@ String _frame(double x, double y, double w, double h) =>
     '<a:xfrm><a:off x="${_emu(x)}" y="${_emu(y)}"/><a:ext cx="${_emu(w)}" cy="${_emu(h)}"/></a:xfrm>'
     '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
 
-String _textBox(TextBlock b, int id, double f, double dx) {
-  final size =
-      (b.height * fontSizePerBoxHeight * f * 100).round().clamp(400, 40000);
-  // The substitute font may run wider than the original.
-  final slack = (b.right - b.left) * f * 0.06 + 4;
-  // A single line never wraps, even in bold or a wider font.
-  final wrap = b.bottom - b.top > b.height * 1.6 ? 'square' : 'none';
-  final centered = b.align == BlockAlign.center;
-  final x = dx + b.left * f - (centered ? slack / 2 : 0);
-  final runs = xmlEscape(b.text.replaceAll('\t', '    '));
+String _textBox(TextBlock b, int id, double f, double dx, FontFit fit) {
+  final multiple = (b.pitch / (b.size * lineHeight)).clamp(.7, 3.0);
+  final top = b.lines.first.baseline -
+      ascent * b.size -
+      (multiple - 1) * lineHeight * b.size;
+  final height = b.lines.last.baseline + (lineHeight - ascent) * b.size - top;
+  final lines = [
+    for (final l in b.lines)
+      () {
+        final style = l.style;
+        final spacing = style == null
+            ? 0.0
+            : fit.spacing(l.text, l.right - l.left,
+                family: style.family, bold: style.bold, size: style.size);
+        return [
+          for (final r in l.runs) _textRun(r, l.size, f, spacing, b.isHeading),
+        ].join();
+      }(),
+  ];
+  // Lines break where the page breaks them, so the box never wraps.
   return '<p:sp><p:nvSpPr><p:cNvPr id="$id" name="Teks $id"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
-      '<p:spPr>${_frame(x, b.top * f, (b.right - b.left) * f + slack, (b.bottom - b.top) * f)}<a:noFill/></p:spPr>'
-      '<p:txBody><a:bodyPr wrap="$wrap" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
-      '<a:p>${centered ? '<a:pPr algn="ctr"/>' : ''}<a:r><a:rPr lang="id-ID" sz="$size"${b.isHeading ? ' b="1"' : ''}/>'
-      '<a:t>$runs</a:t></a:r></a:p></p:txBody></p:sp>';
+      '<p:spPr>${_frame(dx + b.left * f, top * f, (b.right - b.left) * f, height * f)}<a:noFill/></p:spPr>'
+      '<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
+      '<a:p><a:pPr${b.align == BlockAlign.center ? ' algn="ctr"' : ''}>'
+      '<a:lnSpc><a:spcPct val="${(multiple * 100000).round()}"/></a:lnSpc></a:pPr>'
+      '${lines.join('<a:br/>')}</a:p></p:txBody></p:sp>';
+}
+
+String _textRun(
+    TextRun r, double lineSize, double f, double spacing, bool heading) {
+  final style = r.style;
+  final size =
+      ((style?.size ?? lineSize) * f * 100).round().clamp(100, 400000);
+  final gap = (spacing * f * 100).round();
+  final look = style == null
+      ? ''
+      : '<a:solidFill><a:srgbClr val="${style.color}"/></a:solidFill>'
+          '<a:latin typeface="${style.family}"/><a:cs typeface="${style.family}"/>';
+  return '<a:r><a:rPr lang="id-ID" sz="$size"'
+      '${style?.bold ?? heading ? ' b="1"' : ''}'
+      '${style?.italic ?? false ? ' i="1"' : ''}'
+      '${gap == 0 ? '' : ' spc="$gap"'}>$look</a:rPr>'
+      '<a:t>${xmlEscape(r.text.replaceAll('\t', '    '))}</a:t></a:r>';
 }
 
 String _theme() {

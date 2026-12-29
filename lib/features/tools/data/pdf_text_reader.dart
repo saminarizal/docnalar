@@ -7,31 +7,37 @@ import '../../document/data/document_opener.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../domain/text_layout.dart';
+import 'pdf_page_reader.dart';
 import '../../../core/l10n.dart';
 
-/// Text of one page, or a picture when the page has no text layer.
+/// Text and artwork of one page, or a picture when the page has no text.
 class PageContent {
-  const PageContent(this.width, this.height,
-      {this.chars, this.plainLines, this.jpeg});
+  const PageContent(this.width, this.height, {this.chars, this.art, this.jpeg});
 
   final double width, height;
 
-  /// Null when positions cannot be trusted, such as on rotated pages.
+  /// Null on a page without text.
   final List<PlacedChar>? chars;
-  final List<String>? plainLines;
+  final PageArt? art;
   final Uint8List? jpeg;
 
-  bool get isPicture => jpeg != null;
+  bool get isPicture => chars == null;
 
-  PageLayout layout() {
-    final c = chars;
-    if (c != null) return layoutPage(c, width);
-    var y = 42.0;
-    return PageLayout([
-      for (final line in plainLines ?? const <String>[])
-        TextBlock(line, 11, BlockAlign.left,
-            left: 56, top: y, right: width - 56, bottom: (y += 14)),
-    ], 56, width - 56);
+  PageLayout layout() => layoutPage(chars!, width);
+  List<TextBlock> boxes() => placeBlocks(chars!, width);
+
+  /// Certificates, posters, forms and slides, where the place of the text
+  /// matters more than the flow of its paragraphs.
+  bool get isDesigned {
+    if (art == null || isPicture) return false;
+    if (width > height) return true;
+    final lines = buildLines(chars!);
+    if (lines.isEmpty) return true;
+    final covered = lines.fold<double>(
+            0, (sum, l) => sum + (l.right - l.left) * l.size) /
+        (width * height);
+    final columns = lines.where((l) => l.tabs.isNotEmpty).length;
+    return covered < .12 || columns > lines.length * .25;
   }
 }
 
@@ -54,44 +60,37 @@ Future<T> withPdf<T>(
   }
 }
 
-/// Reads every page. [pictures] renders pages without text as JPEG.
+/// Reads every page. [pictures] adds artwork, and renders pages without text
+/// as JPEG.
 Future<List<PageContent>> readPages(
   Uint8List pdf, {
   bool pictures = true,
   void Function(int done, int total)? onProgress,
 }) =>
     withPdf(pdf, (doc, source) async {
-      final pages = <PageContent>[];
-      for (var i = 0; i < doc.pages.length; i++) {
-        final page = doc.pages[i];
-        final text = await page.loadStructuredText();
-        final full = text.fullText;
-        // Fewer characters than this means a scan with a stray label at most.
-        if (full.replaceAll(RegExp(r'\s'), '').length < 8) {
-          pages.add(PageContent(page.width, page.height,
-              jpeg: pictures
-                  ? await const DocumentExporter(longEdge: 1754, quality: 78)
-                      .flattenPage(source, i,
-                          lines: const [],
-                          style: const WatermarkStyle(),
-                          redactions: const [])
-                  : Uint8List(0)));
-        } else if (page.rotation != PdfPageRotation.none ||
-            text.charRects.length != full.length) {
-          pages.add(PageContent(page.width, page.height, plainLines: [
-            for (final l in full.split(RegExp(r'[\r\n]+')))
-              if (l.trim().isNotEmpty) l.trim(),
-          ]));
-        } else {
-          final r = text.charRects;
-          pages.add(PageContent(page.width, page.height, chars: [
-            for (var c = 0; c < full.length; c++)
-              // PDF measures from the bottom of the page.
-              PlacedChar(full[c], r[c].left, page.height - r[c].top,
-                  r[c].right, page.height - r[c].bottom),
-          ]));
+      final reader = await PdfPageReader.open(pdf);
+      try {
+        final pages = <PageContent>[];
+        for (var i = 0; i < source.pageCount; i++) {
+          final page = await reader.read(i, art: pictures);
+          // Fewer characters than this means a scan with a stray label at most.
+          final letters =
+              page.chars.where((c) => c.text.trim().isNotEmpty).length;
+          pages.add(letters < 8
+              ? PageContent(page.width, page.height,
+                  jpeg: pictures
+                      ? await const DocumentExporter(longEdge: 1754, quality: 78)
+                          .flattenPage(source, i,
+                              lines: const [],
+                              style: const WatermarkStyle(),
+                              redactions: const [])
+                      : null)
+              : PageContent(page.width, page.height,
+                  chars: page.chars, art: page.art));
+          onProgress?.call(i + 1, source.pageCount);
         }
-        onProgress?.call(i + 1, doc.pages.length);
+        return pages;
+      } finally {
+        await reader.close();
       }
-      return pages;
     });

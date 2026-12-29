@@ -31,6 +31,9 @@ class ToolOutput {
   final String summary;
 }
 
+/// How PDF pages are rebuilt in Word.
+enum WordLayout { auto, exact, flow }
+
 class ToolsState {
   const ToolsState({
     this.tool = Tool.compress,
@@ -39,6 +42,7 @@ class ToolsState {
     this.targetKb = 500,
     this.plan,
     this.level,
+    this.wordLayout = WordLayout.auto,
     this.ranges = '',
     this.splitAll = false,
     this.fitA4 = true,
@@ -59,6 +63,7 @@ class ToolsState {
 
   /// The chosen level of [plan], null when [targetKb] decides.
   final int? level;
+  final WordLayout wordLayout;
   final String ranges;
   final bool splitAll, fitA4, margin;
   final String? busyLabel;
@@ -84,6 +89,7 @@ class ToolsController extends Notifier<ToolsState> {
     int? targetKb,
     CompressionPlan? plan,
     int? level,
+    WordLayout? wordLayout,
     String? ranges,
     bool? splitAll,
     bool? fitA4,
@@ -98,6 +104,7 @@ class ToolsController extends Notifier<ToolsState> {
         targetKb: targetKb ?? state.targetKb,
         plan: plan ?? state.plan,
         level: targetKb != null ? null : level ?? state.level,
+        wordLayout: wordLayout ?? state.wordLayout,
         ranges: ranges ?? state.ranges,
         splitAll: splitAll ?? state.splitAll,
         fitA4: fitA4 ?? state.fitA4,
@@ -110,6 +117,7 @@ class ToolsController extends Notifier<ToolsState> {
   void clear() => start(state.tool);
   void setTarget(int kb) => state = _with(targetKb: kb);
   void setLevel(int level) => state = _with(level: level);
+  void setWordLayout(WordLayout v) => state = _with(wordLayout: v);
   void setRanges(String v) => state = _with(ranges: v);
   void setSplitAll(bool v) => state = _with(splitAll: v);
   void setFitA4(bool v) => state = _with(fitA4: v);
@@ -224,7 +232,13 @@ class ToolsController extends Notifier<ToolsState> {
           for (final p in pages)
             p.isPicture
                 ? DocxPage.picture(p.width, p.height, p.jpeg!)
-                : DocxPage.text(p.width, p.height, p.layout()),
+                : switch (state.wordLayout) {
+                    WordLayout.auto => p.isDesigned,
+                    WordLayout.exact => true,
+                    WordLayout.flow => false,
+                  }
+                    ? DocxPage.placed(p.width, p.height, p.boxes(), art: p.art)
+                    : DocxPage.text(p.width, p.height, p.layout(), art: p.art),
         ]);
         return ToolOutput(_name('Word', 'docx'), docx,
             '$_office.wordprocessingml.document', _editable(pages, tr('halaman', 'page')));
@@ -234,8 +248,9 @@ class ToolsController extends Notifier<ToolsState> {
         final pptx = await writePptx([
           for (final p in pages)
             PptxSlide(p.width, p.height,
-                blocks: p.isPicture ? const [] : p.layout().blocks,
-                jpeg: p.jpeg),
+                blocks: p.isPicture ? const [] : p.boxes(),
+                jpeg: p.jpeg,
+                art: p.art),
         ]);
         return ToolOutput(_name('PowerPoint', 'pptx'), pptx,
             '$_office.presentationml.presentation', _editable(pages, 'slide'));
@@ -246,9 +261,7 @@ class ToolsController extends Notifier<ToolsState> {
         final sheets = {
           for (final (i, p) in pages.indexed)
             if (!p.isPicture)
-              tr('Halaman ${i + 1}', 'Page ${i + 1}'): p.chars != null
-                  ? buildGrid(p.chars!)
-                  : [for (final l in p.plainLines!) l.split('\t')],
+              tr('Halaman ${i + 1}', 'Page ${i + 1}'): buildGrid(p.chars!),
         };
         if (sheets.isEmpty) {
           throw DocumentException(

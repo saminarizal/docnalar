@@ -22,6 +22,17 @@ jobs:
       - run: flutter test test/screenshots_test.dart
         env:
           DOCNALAR_SHOTS: ${{ runner.temp }}/shots
+      - name: Converted documents, as LibreOffice draws them
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libreoffice-writer libreoffice-impress poppler-utils > /dev/null
+          export DOCNALAR_SAMPLES="$RUNNER_TEMP/samples"; mkdir "$DOCNALAR_SAMPLES"
+          flutter test test/tools_test.dart
+          cd "$DOCNALAR_SAMPLES"
+          for f in *.docx *.pptx; do
+            soffice --headless --convert-to pdf --outdir "lo" "$f" > /dev/null
+            pdftoppm -r 70 -png "lo/${f%.*}.pdf" "$RUNNER_TEMP/shots/x-${f%.*}-${f##*.}"
+          done
+          for f in *-asli.pdf; do pdftoppm -r 70 -png "$f" "$RUNNER_TEMP/shots/x-${f%.*}"; done
       - name: Store on the screenshots branch
         if: always()
         run: |

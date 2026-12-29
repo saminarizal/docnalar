@@ -34,12 +34,14 @@ s = openpyxl.load_workbook(folder / "contoh-excel.xlsx").active
 values = [c for row in s.iter_rows(values_only=True) for c in row]
 expect(25 in values and "3171000000000001" in values, "openpyxl reads numbers and long IDs")
 
-for name, count in (("contoh-word.docx", 2), ("contoh-pp.pptx", 2), ("contoh-excel.xlsx", None)):
+for name, count in (("contoh-word.docx", 2), ("contoh-pp.pptx", 2), ("contoh-excel.xlsx", None),
+                    ("contoh-sertifikat.docx", 1), ("contoh-sertifikat.pptx", 1), ("contoh-surat.docx", 1)):
     subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", folder / "lo", folder / name],
                    check=True, capture_output=True)
     pdf = folder / "lo" / (pathlib.Path(name).stem + ".pdf")
     print(f"{name}: {pages(pdf)} pages", text(pdf)[:300])
-    expect("Surat Keterangan" in text(pdf) and (count is None or pages(pdf) == count), f"LibreOffice opens {name}")
+    words = {"contoh-sertifikat": "Nama Contoh", "contoh-surat": "Hormat kami"}.get(pathlib.Path(name).stem, "Surat Keterangan")
+    expect(words in text(pdf) and (count is None or pages(pdf) == count), f"LibreOffice opens {name}")
 
 for name in ("dari-word.pdf", "dari-excel.pdf", "dari-pp.pdf"):
     print(f"--- {name}: {pages(folder / name)} pages")

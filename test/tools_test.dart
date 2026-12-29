@@ -26,6 +26,7 @@ import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdfrx/pdfrx.dart';
+import 'package:xml/xml.dart' show XmlDocument;
 
 /// Camera-like picture: smooth shading with sensor noise, barely packed.
 img.Image photo(int width, int height, {int seed = 1}) {
@@ -256,12 +257,143 @@ void main() {
       sample('contoh-word.docx', docx);
     });
 
+    test('a certificate keeps its frame, colours, places and bold type',
+        () async {
+      final doc = pw.Document()
+        ..addPage(pw.Page(
+          pageFormat: PdfPageFormat.a4.landscape,
+          margin: const pw.EdgeInsets.all(24),
+          build: (_) => pw.Container(
+            decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: PdfColors.red800, width: 3)),
+            child: pw.Stack(children: [
+              pw.Positioned(
+                  left: 30,
+                  bottom: 40,
+                  child: pw.BarcodeWidget(
+                      barcode: pw.Barcode.qrCode(),
+                      data: 'https://example.com/contoh',
+                      width: 70,
+                      height: 70)),
+              pw.Positioned(
+                  right: 40,
+                  bottom: 40,
+                  child: pw.Text('Ketua Panitia\nLembaga Contoh')),
+              pw.Center(
+                child: pw.Column(
+                    mainAxisSize: pw.MainAxisSize.min,
+                    children: [
+                      pw.Text('SERTIFIKAT CONTOH',
+                          style: pw.TextStyle(
+                              fontSize: 36,
+                              color: PdfColors.red800,
+                              fontWeight: pw.FontWeight.bold)),
+                      pw.SizedBox(height: 30),
+                      pw.Text('diberikan kepada'),
+                      pw.SizedBox(height: 12),
+                      pw.Text('Nama Contoh',
+                          style: pw.TextStyle(
+                              fontSize: 24, fontWeight: pw.FontWeight.bold)),
+                    ]),
+              ),
+              pw.Positioned(
+                  left: 300,
+                  top: 200,
+                  child: pw.Transform.rotate(
+                      angle: .5,
+                      child: pw.Text('SALINAN',
+                          style: const pw.TextStyle(
+                              fontSize: 60, color: PdfColors.grey300)))),
+            ]),
+          ),
+        ));
+      final page = (await readPages(await doc.save())).single;
+      expect(page.isDesigned, isTrue);
+      // The frame spans the page and is drawn without any of the text.
+      expect(page.art!.width, closeTo(842 - 48, 4));
+      final boxes = page.boxes();
+      final texts = [for (final b in boxes) b.text];
+      expect(texts, contains('SERTIFIKAT CONTOH'));
+      expect(texts, isNot(contains(contains('SALINAN'))));
+      final title = boxes.firstWhere((b) => b.text.startsWith('SERT'));
+      expect(title.lines.single.style!.color, 'C62828');
+      expect(title.lines.single.style!.bold, isTrue);
+      expect(title.lines.single.style!.size, closeTo(36, .5));
+      expect(title.align, BlockAlign.center);
+      expect(boxes.firstWhere((b) => b.text.contains('kepada')).lines.single.style!.bold,
+          isFalse);
+      final docx = buildDocx(
+          [DocxPage.placed(page.width, page.height, boxes, art: page.art)]);
+      final xml = part(docx, 'word/document.xml');
+      expect(xml, contains('behindDoc="1"'));
+      expect('<wps:txbx>'.allMatches(xml), hasLength(boxes.length));
+      XmlDocument.parse(xml);
+      sample('contoh-sertifikat.docx', docx);
+      sample('contoh-sertifikat.pptx', buildPptx([
+        PptxSlide(page.width, page.height, blocks: boxes, art: page.art),
+      ]));
+      sample('contoh-sertifikat-asli.pdf', await doc.save());
+    });
+
+    test('a letter flows, with its letterhead and colours', () async {
+      final line = pw.TextStyle(fontSize: 11, lineSpacing: 2);
+      final doc = pw.Document()
+        ..addPage(pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(56),
+          build: (_) => pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Row(children: [
+                  pw.Container(width: 40, height: 40, color: PdfColors.blue900),
+                  pw.SizedBox(width: 12),
+                  pw.Text('PT Contoh Indonesia',
+                      style: pw.TextStyle(
+                          fontSize: 16,
+                          color: PdfColors.blue900,
+                          fontWeight: pw.FontWeight.bold)),
+                ]),
+                pw.Divider(color: PdfColors.blue900),
+                pw.SizedBox(height: 20),
+                pw.Text('Nomor: 001/CONTOH/2026', style: line),
+                pw.SizedBox(height: 16),
+                for (var i = 0; i < 5; i++) ...[
+                  pw.Text(
+                      'Paragraf ${i + 1} dari surat contoh ini cukup panjang untuk mengisi beberapa baris. ' * 5,
+                      textAlign: pw.TextAlign.justify,
+                      style: line),
+                  pw.SizedBox(height: 10),
+                ],
+                pw.SizedBox(height: 40),
+                pw.Text('Hormat kami,', style: line),
+                pw.SizedBox(height: 50),
+                pw.Text('Nama Contoh', style: line),
+              ]),
+        ));
+      final page = (await readPages(await doc.save())).single;
+      expect(page.isDesigned, isFalse);
+      final layout = page.layout();
+      final long = layout.blocks.where((b) => b.text.startsWith('Paragraf'));
+      expect(long, hasLength(5));
+      expect(long.first.align, BlockAlign.justify);
+      final docx = buildDocx(
+          [DocxPage.text(page.width, page.height, layout, art: page.art)]);
+      final xml = part(docx, 'word/document.xml');
+      expect(xml, contains('0D47A1'));
+      expect(xml, contains('behindDoc="1"'));
+      XmlDocument.parse(xml);
+      sample('contoh-surat.docx', docx);
+      sample('contoh-surat-asli.pdf', await doc.save());
+    });
+
     test('PowerPoint: one slide per page with text boxes', () async {
       final pages = await readPages(pdf);
       final pptx = buildPptx([
         for (final p in pages)
           PptxSlide(p.width, p.height,
-              blocks: p.isPicture ? const [] : p.layout().blocks, jpeg: p.jpeg),
+              blocks: p.isPicture ? const [] : p.boxes(),
+              jpeg: p.jpeg,
+              art: p.art),
       ]);
       expect(part(pptx, 'ppt/slides/slide1.xml'), contains('Surat Keterangan'));
       expect(part(pptx, 'ppt/slides/slide2.xml'), contains('<p:pic>'));

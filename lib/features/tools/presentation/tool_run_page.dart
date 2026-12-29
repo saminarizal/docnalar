@@ -192,6 +192,41 @@ class ToolRunPage extends ConsumerWidget {
               onChanged: c.setRanges,
             ),
         ];
+      case Tool.pdfToWord:
+        final options = {
+          WordLayout.auto: (
+            tr('Otomatis', 'Automatic'),
+            tr('Sertifikat dan formulir dibuat sama seperti PDF, surat dan laporan dibuat mengalir.',
+                'Certificates and forms keep their exact look, letters and reports flow.'),
+          ),
+          WordLayout.exact: (
+            tr('Sama seperti PDF', 'Same as the PDF'),
+            tr('Teks berada di kotak teks, tepat di tempat aslinya.',
+                'Text goes into text boxes, exactly where it was.'),
+          ),
+          WordLayout.flow: (
+            tr('Teks mengalir', 'Flowing text'),
+            tr('Paragraf biasa, paling mudah untuk mengubah isi yang panjang.',
+                'Normal paragraphs, easiest for editing long text.'),
+          ),
+        };
+        return [
+          const SizedBox(height: 20),
+          Text(tr('Tata letak di Word', 'Layout in Word'),
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final e in options.entries)
+              ChoiceChip(
+                label: Text(e.value.$1),
+                showCheckmark: false,
+                selected: s.wordLayout == e.key,
+                onSelected: s.isBusy ? null : (_) => c.setWordLayout(e.key),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          Text(options[s.wordLayout]!.$2),
+        ];
       case Tool.jpgToPdf:
         return [
           const SizedBox(height: 12),

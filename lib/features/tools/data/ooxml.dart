@@ -43,6 +43,7 @@ class OoxmlWriter {
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
       '<Default Extension="xml" ContentType="application/xml"/>'
       '<Default Extension="jpg" ContentType="image/jpeg"/>'
+      '<Default Extension="png" ContentType="image/png"/>'
       '${overrides.entries.map((e) => '<Override PartName="${e.key}" ContentType="application/vnd.openxmlformats-officedocument.${e.value}+xml"/>').join()}'
       '</Types>');
 
