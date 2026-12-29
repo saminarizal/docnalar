@@ -13,8 +13,7 @@ langsung di perangkat. Tanpa akun dan tanpa unggahan.
 - Watermark berisi tujuan, penerima, tanggal, dan masa berlaku.
 - Geser, ubah ukuran, dan putar watermark dengan sentuhan.
 - Sensor permanen: hasil ekspor adalah gambar rata tanpa lapisan teks asli.
-- Kompres PDF atau foto sampai di bawah ukuran yang diminta.
-- Ubah PDF ke Word; halaman hasil pindai masuk sebagai gambar.
+- 12 alat PDF luring: gabung, pisah, kompres, edit; PDF ke Word, PowerPoint, Excel, JPG; dan sebaliknya.
 - Simpan, bagikan, atau masukkan ke brankas AES-256-GCM.
 - Tata letak ponsel, tablet, dan desktop; tema terang, gelap, dan sistem.
 

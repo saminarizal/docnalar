@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["website/**", ".github/workflows/deploy-website.yml"]
+    paths-ignore: ["website/**", "**.md", ".github/workflows/deploy-website.yml"]
   pull_request:
     paths-ignore: ["website/**"]
 

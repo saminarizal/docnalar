@@ -1,4 +1,4 @@
-Baru di versi ini: paket Android, kompres PDF dan foto sampai ukuran tertentu, serta ubah PDF ke Word. Keduanya berjalan luring di perangkat.
+Baru di versi ini: paket Android dan 12 alat dokumen yang berjalan luring: gabung, pisah, kompres, dan edit PDF; PDF ke Word, PowerPoint, Excel, dan JPG; serta sebaliknya. Konversi dari dan ke Office menangani teks, daftar, dan tabel sederhana. Tata letak rumit bisa berubah, jadi periksa hasilnya.
 
 DocNalar memberi watermark sesuai tujuan dan menyensor dokumen langsung di perangkat.
 
