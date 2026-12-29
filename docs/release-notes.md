@@ -1,5 +1,7 @@
 Tampilan baru, terutama di Windows: bilah samping, halaman awal baru, ruang edit tiga panel, seret berkas dari File Explorer, dan pintasan keyboard. Ada juga pencarian di brankas.
 
+Antarmuka tersedia dalam bahasa Inggris dan Indonesia. Windows memakai Inggris sebagai bawaan, ponsel dan tablet memakai Indonesia. Ganti di Settings atau Pengaturan. Teks watermark tetap berbahasa Indonesia.
+
 Versi ini bisa dipasang langsung di atas 0.2.0.
 
 - **Windows x64:** `DocNalar-Setup-x64.exe`. Belum ditandatangani, jadi SmartScreen dapat menampilkan peringatan.

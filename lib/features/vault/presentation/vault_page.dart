@@ -30,7 +30,7 @@ class _VaultPageState extends ConsumerState<VaultPage> {
         final theme = Theme.of(context);
         final docs = ref.watch(vaultProvider);
         final edge = wide ? 48.0 : 20.0;
-        final title = Text('Brankas',
+        final title = Text(trLabel('Brankas'),
             style: wide
                 ? theme.textTheme.headlineMedium
                 : theme.textTheme.headlineSmall);

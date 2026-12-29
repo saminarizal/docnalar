@@ -1,4 +1,5 @@
 import 'package:docnalar/core/files/file_gateway.dart';
+import 'package:docnalar/core/l10n.dart';
 import 'package:docnalar/features/watermark/domain/watermark_content.dart';
 import 'package:docnalar/features/watermark/domain/watermark_style.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,8 @@ void main() {
   });
 
   test('export names are safe on every file system', () {
+    appLanguage = AppLanguage.id;
+    addTearDown(() => appLanguage = defaultLanguage());
     expect(exportFileName('KTP: saya/2026?.jpg', 'LAMARAN PEKERJAAN'),
         isNot(matches(RegExp(r'[\\/:*?"<>|]'))));
     expect(exportFileName('???.pdf', 'SEWA'), 'Dokumen - SEWA.pdf');

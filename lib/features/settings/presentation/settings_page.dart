@@ -116,7 +116,7 @@ class SettingsPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Pengaturan',
+                    Text(trLabel('Pengaturan'),
                         style: wide ? text.headlineMedium : text.headlineSmall),
                     const SizedBox(height: 8),
                     for (final (i, s) in sections.indexed) ...[
