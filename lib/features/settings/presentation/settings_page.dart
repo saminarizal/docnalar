@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/version.dart';
 import '../../../app/brand_mark.dart';
 import '../../../app/desktop.dart';
 import '../../../app/providers.dart';
@@ -95,12 +96,12 @@ class SettingsPage extends ConsumerWidget {
                 child: const BrandMark(size: 36),
               ),
               const SizedBox(width: 14),
-              const Expanded(child: Text('DocNalar 0.3.0')),
+              const Expanded(child: Text('DocNalar $appVersion')),
               TextButton(
                 onPressed: () => showLicensePage(
                     context: context,
                     applicationName: 'DocNalar',
-                    applicationVersion: '0.3.0'),
+                    applicationVersion: appVersion),
                 child: Text(tr('Lisensi', 'Licences')),
               ),
             ]),
