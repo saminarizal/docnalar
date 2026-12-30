@@ -9,6 +9,7 @@ import 'package:docnalar/core/files/file_gateway.dart';
 import 'package:docnalar/features/document/data/document_exporter.dart';
 import 'package:docnalar/features/document/data/document_opener.dart';
 import 'package:docnalar/features/document/data/pdf_forms.dart';
+import 'package:docnalar/features/document/data/pdf_links.dart';
 import 'package:docnalar/features/document/domain/document_source.dart';
 import 'package:docnalar/features/tools/data/document_compressor.dart';
 import 'package:docnalar/features/tools/data/docx_writer.dart';
@@ -150,6 +151,38 @@ void main() {
       expect(plan(5000).canReach(100), isTrue);
       expect(plan(5000).canReach(99), isFalse);
       expect(plan(5000).savedPercent(const SizeOption(2, 500)), 90);
+    });
+
+    test('links keep working, also on turned and shifted pages', () async {
+      final original = File('test/fixtures/tautan.pdf').readAsBytesSync();
+      final before = await readLinks(original);
+      expect([for (final p in before) p.length], [3, 1]);
+      final source = await opener.open(original);
+      final plan =
+          await compressor.measure(source, original: original, isPdf: true);
+      final byLevel = await compressor.compressAt(source,
+          original: original, isPdf: true, level: plan.recommended!.level);
+      final bySize = await compressor.compress(source,
+          original: original, isPdf: true, targetBytes: original.length ~/ 2);
+      final watermarked = await const DocumentExporter()
+          .exportPdf(source, lines: const ['x'], style: const WatermarkStyle());
+      await source.dispose();
+      for (final file in [byLevel.bytes, bySize.bytes]) {
+        final after = await readLinks(file);
+        for (final (i, page) in before.indexed) {
+          expect(after[i], hasLength(page.length));
+          for (final (k, l) in page.indexed) {
+            expect(after[i][k].address, l.address);
+            expect(after[i][k].page, l.page);
+            expect(after[i][k].left, closeTo(l.left, 1));
+            expect(after[i][k].top, closeTo(l.top, 1));
+            expect(after[i][k].right, closeTo(l.right, 1));
+            expect(after[i][k].bottom, closeTo(l.bottom, 1));
+          }
+        }
+      }
+      // A redacted copy must not carry addresses of the original.
+      expect((await readLinks(watermarked)).expand((p) => p), isEmpty);
     });
 
     test('an impossible target gives the smallest readable file, and says so',

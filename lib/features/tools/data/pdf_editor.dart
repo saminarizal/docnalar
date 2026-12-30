@@ -6,6 +6,7 @@ import 'package:pdfrx/pdfrx.dart' as pdfrx;
 
 import '../../document/data/document_exporter.dart';
 import '../../document/data/pdf_forms.dart';
+import '../../document/data/pdf_links.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../../../core/l10n.dart';
@@ -187,6 +188,7 @@ Future<Uint8List> saveEdits(
   }
   final flat = await const DocumentExporter().exportPdf(
     source,
+    links: await _addresses(original),
     pages: edited,
     lines: const [],
     style: const WatermarkStyle(),
@@ -217,3 +219,13 @@ Future<Uint8List> saveEdits(
     }
   }
 }
+
+/// Only links to addresses: jumps between pages do not survive copying the
+/// edited pages into the document.
+Future<List<List<PageLink>>> _addresses(Uint8List pdf) async => [
+      for (final page in await readLinks(pdf))
+        [
+          for (final l in page)
+            if (l.address != null) l,
+        ],
+    ];

@@ -2,6 +2,8 @@ Cap tanda tangan digital dan isian formulir kini tetap tampil saat PDF digabung,
 
 Tanda tangan digital tidak bisa diverifikasi lagi setelah berkas digabung atau diubah, jadi simpan juga berkas aslinya. Aplikasi mengingatkan hal ini.
 
+Tautan di dalam PDF tetap aktif setelah dikompres, begitu juga di halaman yang diedit. Hasil watermark dan sensor tetap tidak membawa tautan, supaya tidak ada informasi yang bocor.
+
 Versi ini bisa dipasang langsung di atas versi sebelumnya.
 
 - **Windows x64:** `DocNalar-Setup-x64.exe`. Belum ditandatangani, jadi SmartScreen dapat menampilkan peringatan.

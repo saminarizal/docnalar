@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../document/data/document_exporter.dart';
+import '../../document/data/pdf_links.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../domain/compression_plan.dart';
@@ -48,7 +49,8 @@ class DocumentCompressor {
     required int level,
     void Function(int done, int total)? onProgress,
   }) async {
-    final bytes = await _rewrite(source, isPdf, level, onProgress);
+    final links = await _links(original, isPdf);
+    final bytes = await _rewrite(source, isPdf, level, links, onProgress);
     if (bytes.length >= original.length) {
       throw DocumentException(tr(
           'Pilihan ini tidak membuat berkas lebih kecil. Pilih ukuran di bawahnya.',
@@ -69,9 +71,10 @@ class DocumentCompressor {
       return CompressionResult(original,
           isPdf: isPdf, reachedTarget: true, unchanged: true);
     }
+    final links = await _links(original, isPdf);
     var level = isPdf ? await _firstLevel(source, targetBytes) : 0;
     while (true) {
-      final bytes = await _rewrite(source, isPdf, level, onProgress);
+      final bytes = await _rewrite(source, isPdf, level, links, onProgress);
       final last = level == compressionLevels.length - 1;
       if (bytes.length <= targetBytes || last) {
         if (bytes.length >= original.length) {
@@ -100,12 +103,18 @@ class DocumentCompressor {
       longEdge: compressionLevels[level].longEdge,
       quality: compressionLevels[level].quality);
 
+  /// Pages become pictures, so what can be clicked is laid over them again.
+  Future<List<List<PageLink>>> _links(Uint8List original, bool isPdf) async =>
+      isPdf ? await readLinks(original) : const [];
+
   Future<Uint8List> _rewrite(DocumentSource source, bool isPdf, int level,
+          List<List<PageLink>> links,
           void Function(int done, int total)? onProgress) =>
       isPdf
           ? _exporter(level).exportPdf(source,
               lines: const [],
               style: const WatermarkStyle(),
+              links: links,
               onProgress: onProgress)
           : _page(_exporter(level), source, 0);
 

@@ -10,13 +10,15 @@ import '../../watermark/domain/watermark_style.dart';
 import '../../watermark/presentation/watermark_painter.dart';
 import '../domain/document_source.dart';
 import '../domain/redaction.dart';
+import 'pdf_links.dart';
 import '../../../core/l10n.dart';
 
 /// Writes a new PDF in which every page is one flattened image.
 ///
 /// This is what makes redaction permanent: no text layer, annotation,
 /// attachment or metadata of the original is copied. The cost is that text in
-/// the result cannot be selected.
+/// the result cannot be selected. Links are left out too, unless the caller
+/// passes them.
 class DocumentExporter {
   const DocumentExporter({
     this.longEdge = 2339, // A4 at 200 dpi
@@ -32,6 +34,7 @@ class DocumentExporter {
     required WatermarkStyle style,
     Map<int, List<Redaction>> redactions = const {},
     List<int>? pages,
+    List<List<PageLink>> links = const [],
     void Function(int page, ui.Canvas canvas, ui.Size size)? overlay,
     void Function(int done, int total)? onProgress,
   }) async {
@@ -50,11 +53,22 @@ class DocumentExporter {
       );
       final size = source.pageSize(i);
       final image = pw.MemoryImage(jpeg);
+      final areas = i < links.length ? links[i] : const <PageLink>[];
       pdf.addPage(pw.Page(
         pageFormat: PdfPageFormat(size.width, size.height),
         margin: pw.EdgeInsets.zero,
-        build: (_) => pw.SizedBox.expand(
-          child: pw.Image(image, fit: pw.BoxFit.fill),
+        build: (_) => pw.Anchor(
+          name: 'page${i + 1}',
+          child: pw.Stack(fit: pw.StackFit.expand, children: [
+            pw.Image(image, fit: pw.BoxFit.fill),
+            for (final l in areas)
+              if (l.address != null || chosen.contains(l.page))
+                pw.Positioned(
+                  left: l.left,
+                  top: l.top,
+                  child: _area(l),
+                ),
+          ]),
         ),
       ));
       onProgress?.call(n + 1, chosen.length);
@@ -92,6 +106,14 @@ class DocumentExporter {
     }
     return _encodeJpeg(data.buffer.asUint8List(), width, height, quality);
   }
+}
+
+pw.Widget _area(PageLink l) {
+  final box = pw.SizedBox(width: l.right - l.left, height: l.bottom - l.top);
+  final address = l.address;
+  return address != null
+      ? pw.UrlLink(destination: address, child: box)
+      : pw.Link(destination: 'page${l.page! + 1}', child: box);
 }
 
 // Top level, so the isolate closure captures only what it needs.
