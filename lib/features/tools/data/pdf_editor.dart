@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:pdfrx/pdfrx.dart' as pdfrx;
 
 import '../../document/data/document_exporter.dart';
+import '../../document/data/pdf_forms.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../../../core/l10n.dart';
@@ -197,7 +198,8 @@ Future<Uint8List> saveEdits(
 
   final open = <pdfrx.PdfDocument>[];
   try {
-    final from = await pdfrx.PdfDocument.openData(original);
+    final from = await pdfrx.PdfDocument.openData(
+        await drawFormFields(original));
     open.add(from);
     final pictures = await pdfrx.PdfDocument.openData(flat);
     open.add(pictures);

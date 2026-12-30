@@ -8,6 +8,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../document/data/document_exporter.dart';
 import '../../document/data/document_opener.dart';
+import '../../document/data/pdf_forms.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import 'pdf_text_reader.dart';
@@ -27,7 +28,7 @@ Future<Uint8List> mergePdfs(List<(String, Uint8List)> files) async {
         throw DocumentException(tr('$name bukan PDF.', '$name is not a PDF.'));
       }
       try {
-        open.add(await PdfDocument.openData(bytes));
+        open.add(await PdfDocument.openData(await drawFormFields(bytes)));
       } on Object {
         throw DocumentException(
             tr('$name tidak bisa dibuka. Berkas mungkin rusak atau dilindungi '

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/files/file_gateway.dart';
 import '../../document/data/document_opener.dart';
+import '../../document/data/pdf_forms.dart';
 import '../../document/domain/document_source.dart';
 import '../data/document_compressor.dart';
 import '../data/docx_writer.dart';
@@ -191,8 +192,32 @@ class ToolsController extends Notifier<ToolsState> {
 
   Future<void> run() => _busy(tr('Memproses…', 'Processing…'), () async {
         final output = await _run();
-        state = _with(output: output);
+        final note = await _signatureNote(output);
+        state = _with(
+            output: note == null
+                ? output
+                : ToolOutput(output.name, output.bytes, output.mimeType,
+                    '${output.summary} $note'));
       });
+
+  /// A digital signature proves that a file is unchanged, so no tool can
+  /// carry it over. Only its stamp stays visible.
+  Future<String?> _signatureNote(ToolOutput output) async {
+    if (output.mimeType != pdfMime && output.mimeType != 'application/zip') {
+      return null;
+    }
+    for (final f in state.files) {
+      if (identical(f.bytes, output.bytes) || !DocumentOpener.isPdf(f.bytes)) {
+        continue;
+      }
+      if (await isSigned(f.bytes)) {
+        return tr(
+            'Dokumen asli memakai tanda tangan digital. Di hasil ini capnya tetap tampil, tetapi tidak bisa diverifikasi lagi. Simpan juga berkas aslinya.',
+            'The original has a digital signature. Its stamp is still shown in this copy, but it can no longer be verified. Keep the original file too.');
+      }
+    }
+    return null;
+  }
 
   void _progress(int done, int total) =>
       state = _with(busyLabel: tr('Memproses $done dari $total…', 'Processing $done of $total…'));

@@ -1,8 +1,8 @@
-PDF ke Word dan PDF ke PowerPoint kini mempertahankan tampilan aslinya: posisi dan warna teks, huruf tebal, bingkai, logo, QR, dan tanda tangan. Teksnya tetap bisa disunting. Untuk Word tersedia pilihan "Sama seperti PDF" atau "Teks mengalir".
+Cap tanda tangan digital dan isian formulir kini tetap tampil saat PDF digabung, dipisah, diedit, atau diubah ke Word dan PowerPoint. Sebelumnya cap bisa hilang atau diberi tanda silang. Berkas gabungan lama yang capnya hilang bisa dipulihkan dengan membuka dan menggabungkannya lagi.
 
-Kompres kini menghitung dulu ukuran yang bisa dicapai setiap berkas. Aplikasi menyarankan ukuran terbaik dan menunjukkan ukuran terkecil yang masih terbaca. Batas yang tidak mungkin dicapai tidak bisa dipilih, dan berkas yang sudah padat disarankan untuk dikirim apa adanya.
+Tanda tangan digital tidak bisa diverifikasi lagi setelah berkas digabung atau diubah, jadi simpan juga berkas aslinya. Aplikasi mengingatkan hal ini.
 
-Versi ini bisa dipasang langsung di atas 0.2.0 dan 0.3.0.
+Versi ini bisa dipasang langsung di atas versi sebelumnya.
 
 - **Windows x64:** `DocNalar-Setup-x64.exe`. Belum ditandatangani, jadi SmartScreen dapat menampilkan peringatan.
 - **Android:** `DocNalar-Android.apk`. APK uji dari GitHub Actions sebelum 0.2.0 harus dihapus dulu; isi brankasnya ikut terhapus.

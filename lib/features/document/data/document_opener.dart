@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../domain/document_source.dart';
+import 'pdf_forms.dart';
 import '../../../core/l10n.dart';
 
 const maxDocumentBytes = 100 * 1024 * 1024;
@@ -41,7 +42,8 @@ class DocumentOpener {
   Future<DocumentSource> _openPdf(Uint8List bytes) async {
     final PdfDocument doc;
     try {
-      doc = await PdfDocument.openData(bytes);
+      doc = await PdfDocument.openData(
+          await drawFormFields(bytes, onlyLost: true));
     } on Object {
       throw DocumentException(
           tr('PDF tidak bisa dibuka. Berkas mungkin rusak atau dilindungi kata sandi.', 'The PDF cannot be opened. It may be damaged or password-protected.'));

@@ -6,7 +6,9 @@ import 'dart:ui';
 
 import 'package:archive/archive.dart';
 import 'package:docnalar/core/files/file_gateway.dart';
+import 'package:docnalar/features/document/data/document_exporter.dart';
 import 'package:docnalar/features/document/data/document_opener.dart';
+import 'package:docnalar/features/document/data/pdf_forms.dart';
 import 'package:docnalar/features/document/domain/document_source.dart';
 import 'package:docnalar/features/tools/data/document_compressor.dart';
 import 'package:docnalar/features/tools/data/docx_writer.dart';
@@ -21,6 +23,7 @@ import 'package:docnalar/features/tools/domain/compression_plan.dart';
 import 'package:docnalar/features/tools/domain/page_ranges.dart';
 import 'package:docnalar/features/tools/domain/text_grid.dart';
 import 'package:docnalar/features/tools/domain/text_layout.dart';
+import 'package:docnalar/features/watermark/domain/watermark_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart' show PdfColors, PdfPageFormat;
@@ -457,6 +460,72 @@ void main() {
       expect(zip.files.single.name, '1.pdf');
       await expectLater(mergePdfs([('foto.jpg', Uint8List(9))]),
           throwsA(isA<DocumentException>()));
+    });
+
+    group('signature stamps and form fields', () {
+      final signed = File('test/fixtures/ttd-digital.pdf').readAsBytesSync();
+
+      /// Red and dark dots of a page, where the stamp and the field are.
+      Future<(int, int)> marks(Uint8List file) async {
+        final page = img.decodeJpg((await pdfToJpgs(file)).first)!;
+        final f = page.width / 595;
+        var red = 0, dark = 0;
+        for (final p in page) {
+          final x = p.x / f, y = p.y / f;
+          if (x > 345 && y > 180 && y < 245 && p.r > 180 && p.g < 110) red++;
+          if (x > 55 && x < 300 && y > 315 && y < 345 && p.r < 90) dark++;
+        }
+        return (red, dark);
+      }
+
+      Future<void> complete(Uint8List file) async {
+        // Nothing is left that depends on the form of the old document.
+        expect(identical(await drawFormFields(file), file), isTrue);
+        final (red, dark) = await marks(file);
+        expect(red, greaterThan(1000));
+        expect(dark, greaterThan(100));
+        final doc = await PdfDocument.openData(file);
+        final links = await doc.pages.first.loadLinks();
+        expect(links.map((l) => '${l.url}'), ['https://example.com/contoh']);
+        await doc.dispose();
+      }
+
+      test('stay visible when merged, split, extracted and edited', () async {
+        expect(await isSigned(signed), isTrue);
+        final merged = await mergePdfs([('a.pdf', signed), ('b.pdf', pdf)]);
+        expect(await isSigned(merged), isFalse);
+        await complete(merged);
+        await complete(await extractPages(merged, [0]));
+        await complete((await splitPages(signed)).single);
+        final source = await opener.open(merged);
+        await complete(await saveEdits(merged, source, {
+          1: [const TextEdit(Offset(.1, .1), 'Catatan', .03, 0xFFB42318)],
+        }));
+        await source.dispose();
+      });
+
+      test('reach Word, and come back in files merged by older versions',
+          () async {
+        final page = (await readPages(signed)).single;
+        expect(page.boxes().map((b) => b.text), contains('CAP CONTOH'));
+
+        // What version 0.4.0 made: the fields, but not their form.
+        final from = await PdfDocument.openData(signed);
+        final out = await PdfDocument.createNew(sourceName: 'lama.pdf');
+        out.pages = [from.pages.first];
+        final old = await out.encodePdf();
+        await out.dispose();
+        await from.dispose();
+        final source = await opener.open(old);
+        final plain = await const DocumentExporter().flattenPage(source, 0,
+            lines: const [], style: const WatermarkStyle(), redactions: const []);
+        await source.dispose();
+        final red = img
+            .decodeJpg(plain)!
+            .where((p) => p.r > 180 && p.g < 110)
+            .length;
+        expect(red, greaterThan(1000));
+      });
     });
 
     test('edit: the edited page is flattened, the other keeps its text',

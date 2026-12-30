@@ -4,6 +4,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../document/data/document_exporter.dart';
 import '../../document/data/document_opener.dart';
+import '../../document/data/pdf_forms.dart';
 import '../../document/domain/document_source.dart';
 import '../../watermark/domain/watermark_style.dart';
 import '../domain/text_layout.dart';
@@ -49,10 +50,12 @@ Future<T> withPdf<T>(
   if (!DocumentOpener.isPdf(pdf)) {
     throw DocumentException(tr('Berkas ini bukan PDF.', 'This file is not a PDF.'));
   }
-  final source = await const DocumentOpener().open(pdf);
+  // Pages may be copied or read without the form of the document.
+  final complete = await drawFormFields(pdf);
+  final source = await const DocumentOpener().open(complete);
   PdfDocument? doc;
   try {
-    doc = await PdfDocument.openData(pdf);
+    doc = await PdfDocument.openData(complete);
     return await work(doc, source);
   } finally {
     await doc?.dispose();
@@ -68,7 +71,7 @@ Future<List<PageContent>> readPages(
   void Function(int done, int total)? onProgress,
 }) =>
     withPdf(pdf, (doc, source) async {
-      final reader = await PdfPageReader.open(pdf);
+      final reader = await PdfPageReader.open(await drawFormFields(pdf));
       try {
         final pages = <PageContent>[];
         for (var i = 0; i < source.pageCount; i++) {
