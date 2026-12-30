@@ -18,7 +18,8 @@ Future<Uint8List> drawFormFields(Uint8List pdf, {bool onlyLost = false}) =>
 Future<bool> isSigned(Uint8List pdf) => _ask(pdf, _signed, false);
 
 Future<R> _ask<M, R>(M message, R? Function(M) work, R fallback) async =>
-    await PdfrxEntryFunctions.instance.compute(work, message) ?? fallback;
+    await PdfrxEntryFunctions.instance.compute<M, R?>(work, message) ??
+    fallback;
 
 // Below runs in the PDFium worker of pdfrx, the only place that may call it.
 
