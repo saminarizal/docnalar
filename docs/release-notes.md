@@ -1,4 +1,4 @@
-Nomor versi di halaman Pengaturan kini benar. Pada 0.4.0 dan 0.4.1 di sana masih tertulis 0.3.0, walaupun isi aplikasinya sudah versi baru.
+Nomor versi di halaman Pengaturan dan di daftar aplikasi Windows kini benar. Pada 0.4.0 dan 0.4.1 di sana masih tertulis 0.3.0, walaupun isi aplikasinya sudah versi baru.
 
 Versi ini bisa dipasang langsung di atas versi sebelumnya.
 

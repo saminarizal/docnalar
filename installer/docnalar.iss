@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #error Pass the version, for example /DAppVersion=1.2.3
 #endif
 
 [Setup]

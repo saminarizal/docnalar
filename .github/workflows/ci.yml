@@ -116,7 +116,14 @@ jobs:
           name: screenshot-windows
           path: windows.png
       - run: choco install innosetup --no-progress -y
-      - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\docnalar.iss'
+      - name: Installer, with the version from pubspec.yaml
+        run: |
+          $version = [regex]::Match((Get-Content pubspec.yaml -Raw), '(?m)^version: ([\d.]+)').Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer\docnalar.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $shown = (Get-Item dist\DocNalar-Setup-x64.exe).VersionInfo.ProductVersion.Trim()
+          Write-Host "Installer version: $shown"
+          if ($shown -ne $version) { throw "Installer says $shown, expected $version" }
       - uses: actions/upload-artifact@v4
         with:
           name: DocNalar-Setup-x64
